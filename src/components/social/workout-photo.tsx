@@ -1,7 +1,6 @@
-// Workout photos: a cropped photo, the swipeable carousel the feed shows, and the
-// summary's strip for adding, re-cropping and removing photos.
+// Workout photos: a photo drawn in its box, the swipeable carousel the feed shows, and the
+// summary's strip for adding and removing photos.
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +15,7 @@ import {
   MAX_PHOTOS,
   removeWorkoutPhoto,
   usePhotoUrl,
+  useRecoveredUpload,
   useWorkoutPhotos,
   type Photo,
   type PhotoSource,
@@ -169,7 +169,7 @@ const MESSAGES = {
   full: `A workout can have up to ${MAX_PHOTOS} photos.`,
 } as const;
 
-/** The summary's photo strip: thumbnails (tap to crop again or remove) and Add buttons. */
+/** The summary's photo strip: thumbnails (tap to remove) and Add buttons. */
 export function WorkoutPhotos({ workoutId }: { workoutId: string }) {
   const c = useColors();
   const q = useWorkoutPhotos(workoutId);
@@ -177,16 +177,16 @@ export function WorkoutPhotos({ workoutId }: { workoutId: string }) {
   const [busy, setBusy] = useState<PhotoSource | null>(null);
   const [error, setError] = useState<keyof typeof MESSAGES | null>(null);
   const [menu, setMenu] = useState<Photo | null>(null);
+  // A photo picked just before Android closed the app, being uploaded after relaunch.
+  const recovering = useRecoveredUpload(workoutId);
 
   const add = async (source: PhotoSource) => {
     setBusy(source);
     setError(null);
     const r = await addWorkoutPhotos(workoutId, source, photos.length);
     setBusy(null);
-    if (r.ok) router.push({ pathname: '/photo-crop', params: { workout: workoutId, ids: r.ids.join(',') } });
-    else if (r.reason !== 'cancelled') setError(r.reason);
+    if (!r.ok && r.reason !== 'cancelled') setError(r.reason);
   };
-  const crop = (p: Photo) => router.push({ pathname: '/photo-crop', params: { workout: workoutId, ids: p.id } });
 
   return (
     <View style={[styles.card, { backgroundColor: c.surface }]}>
@@ -197,7 +197,7 @@ export function WorkoutPhotos({ workoutId }: { workoutId: string }) {
               key={p.id}
               onPress={() => setMenu(p)}
               accessibilityRole="button"
-              accessibilityLabel={`Photo ${i + 1}. Crop or remove`}
+              accessibilityLabel={`Photo ${i + 1}. Remove`}
               style={({ pressed }) => [styles.thumb, { opacity: pressed ? 0.8 : 1 }]}>
               <CroppedImage photo={p} width={THUMB * Math.min(1.91, Math.max(0.5, croppedRatio(p)))} height={THUMB} />
             </Pressable>
@@ -216,6 +216,18 @@ export function WorkoutPhotos({ workoutId }: { workoutId: string }) {
           </View>
         </View>
       )}
+      {recovering === 'uploading' ? (
+        <View style={styles.prompt}>
+          <ActivityIndicator color={c.accent} />
+          <Text variant="label" tone="textSecondary">
+            Adding your photo…
+          </Text>
+        </View>
+      ) : recovering === 'failed' ? (
+        <Text variant="label" tone="danger">
+          {MESSAGES.failed}
+        </Text>
+      ) : null}
       {q.isError ? (
         <Text variant="label" tone="danger">
           Photos need a connection.
@@ -227,7 +239,7 @@ export function WorkoutPhotos({ workoutId }: { workoutId: string }) {
           icon="camera"
           compact
           loading={busy === 'camera'}
-          disabled={!!busy || photos.length >= MAX_PHOTOS}
+          disabled={!!busy || recovering === 'uploading' || photos.length >= MAX_PHOTOS}
           onPress={() => add('camera')}
           style={styles.flex}
         />
@@ -236,7 +248,7 @@ export function WorkoutPhotos({ workoutId }: { workoutId: string }) {
           icon="image-multiple-outline"
           compact
           loading={busy === 'library'}
-          disabled={!!busy || photos.length >= MAX_PHOTOS}
+          disabled={!!busy || recovering === 'uploading' || photos.length >= MAX_PHOTOS}
           onPress={() => add('library')}
           style={styles.flex}
         />
@@ -251,7 +263,6 @@ export function WorkoutPhotos({ workoutId }: { workoutId: string }) {
         visible={!!menu}
         title="Photo"
         actions={[
-          { label: 'Crop', icon: 'crop', onPress: () => menu && crop(menu) },
           {
             label: 'Remove photo',
             icon: 'trash-can-outline',

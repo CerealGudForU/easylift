@@ -41,14 +41,23 @@ begin
   insert into public.friendships (user_a, user_b, requested_by, status)
     values (least(a, b), greatest(a, b), a, 'accepted');
   insert into public.exercises (id, name, source_id) values (ex, 'RLS test press', 'rls_test_press');
-  insert into public.workouts (id, owner_id, started_at, ended_at, visibility) values
-    (w_public, a, now() - interval '1 hour', now(), 'friends'),
-    (w_private, a, now() - interval '1 hour', now(), 'private'),
-    (w_open, a, now() - interval '10 minutes', null, 'friends');
+  -- Workouts are always visible to friends: 'private' is turned into 'friends' by a trigger.
+  -- w_private is a deleted workout, the one finished workout friends must not see.
+  insert into public.workouts (id, owner_id, started_at, ended_at, visibility, deleted_at) values
+    (w_public, a, now() - interval '1 hour', now(), 'private', null),
+    (w_private, a, now() - interval '1 hour', now(), 'friends', now()),
+    (w_open, a, now() - interval '10 minutes', null, 'friends', null);
+  if (select visibility from public.workouts where id = w_public) <> 'friends' then
+    raise exception 'FAIL: a workout saved as private should be stored as friends';
+  end if;
+  update public.workouts set visibility = 'private' where id = w_public;
+  if (select visibility from public.workouts where id = w_public) <> 'friends' then
+    raise exception 'FAIL: a workout can''t be made private';
+  end if;
   insert into public.workout_exercises (id, owner_id, workout_id, exercise_id) values (we, a, w_public, ex);
   insert into public.workout_sets (owner_id, workout_id, workout_exercise_id, weight_kg, reps, completed_at)
     values (a, w_public, we, 80, 8, now());
-  -- Photos: one on the visible workout, one on the private one.
+  -- Photos: one on the visible workout, one on the deleted one.
   insert into storage.objects (bucket_id, name) values
     ('workout-photos', a::text || '/' || w_public::text || '/p.jpg'),
     ('workout-photos', a::text || '/' || w_private::text || '/p.jpg');
@@ -84,11 +93,11 @@ begin
   insert into public.likes (workout_id) values (w_public);
   insert into public.comments (workout_id, body) values (w_public, 'Strong!');
 
-  -- Feed: A's visible workout plus B's own two; never A's private or unfinished ones.
+  -- Feed: A's visible workout plus B's own two; never A's deleted or unfinished ones.
   select count(*) into n from public.get_feed(null, null, 50);
   if n <> 3 then raise exception 'FAIL: friend''s feed should have 3 workouts (got %)', n; end if;
   select count(*) into n from public.get_feed(null, null, 50) f where f.id in (w_private, w_open);
-  if n <> 0 then raise exception 'FAIL: feed leaked a private or unfinished workout'; end if;
+  if n <> 0 then raise exception 'FAIL: feed leaked a deleted or unfinished workout'; end if;
   if not exists (
     select 1 from public.get_feed(null, null, 50) f
     where f.id = w_public and f.liked and f.like_count = 1 and f.comment_count = 1
@@ -152,7 +161,7 @@ begin
   end if;
   select count(*) into n from public.get_feed(null, null, 50, a);
   if n <> 1 then raise exception 'FAIL: feed for one owner should only have A''s visible workout (got %)', n; end if;
-  -- Calendar: A's visible finished workout and B's own two, never A's private or unfinished one,
+  -- Calendar: A's visible finished workout and B's own two, never A's deleted or unfinished one,
   -- and no photo on a friend's row.
   select count(*) into n from public.get_calendar(now() - interval '1 day', now() + interval '1 hour') k where k.owner_id = a;
   if n <> 1 then raise exception 'FAIL: friend calendar should have A''s one visible workout (got %)', n; end if;
@@ -188,7 +197,7 @@ begin
     insert into public.likes (workout_id) values (w_private);
   exception when others then failed := true;
   end;
-  if not failed then raise exception 'FAIL: liking a private workout should fail'; end if;
+  if not failed then raise exception 'FAIL: liking a deleted workout should fail'; end if;
 
   failed := false;
   begin
@@ -292,14 +301,14 @@ begin
 
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   select count(*) into n from public.workouts where owner_id = a;
-  if n <> 3 then raise exception 'FAIL: owner should see all own workouts, incl. private and unfinished (saw %)', n; end if;
+  if n <> 3 then raise exception 'FAIL: owner should see all own workouts, incl. deleted and unfinished (saw %)', n; end if;
   select count(*) into n from public.workout_sets where owner_id = a;
   if n <> 1 then raise exception 'FAIL: owner should see own sets'; end if;
   select count(*) into n from storage.objects where bucket_id = 'workout-photos' and name like a::text || '/%';
   if n <> 2 then raise exception 'FAIL: owner should see both own photos (saw %)', n; end if;
-  -- Owner's calendar: both finished workouts (incl. private, not the unfinished one), with photos.
+  -- Owner's calendar: the finished workout with its photo (not the deleted or unfinished one).
   select count(*) into n from public.get_calendar(now() - interval '1 day', now() + interval '1 hour') k where k.owner_id = a and k.photo is not null;
-  if n <> 2 then raise exception 'FAIL: owner calendar should have both finished workouts with their photos (got %)', n; end if;
+  if n <> 1 then raise exception 'FAIL: owner calendar should have the finished workout with its photo (got %)', n; end if;
   select count(*) into n from public.notifications where kind in ('friend_request', 'like', 'comment');
   if n <> 3 then raise exception 'FAIL: A should have request, like and comment notifications (got %)', n; end if;
   if not exists (select 1 from public.list_friends() f where f.id = c and f.status = 'received') then

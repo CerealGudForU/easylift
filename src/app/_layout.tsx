@@ -4,16 +4,17 @@ import { Barlow_600SemiBold } from '@expo-google-fonts/barlow/600SemiBold';
 import { BarlowCondensed_600SemiBold } from '@expo-google-fonts/barlow-condensed/600SemiBold';
 import { BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed/700Bold';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { AppError } from '@/components/app-error';
 import { PwaLayer } from '@/components/pwa/pwa-layer';
 import { WebSafeArea } from '@/components/pwa/safe-area';
 import { UpdateSheet } from '@/components/updates/update-sheet';
 import { useDataReady } from '@/lib/data/provider';
+import { recoverPendingPhotos } from '@/lib/photos';
 import { QueryProvider } from '@/lib/query';
 import { SessionProvider, useSession } from '@/lib/session';
 import { useColors, useScheme } from '@/theme';
@@ -57,6 +58,17 @@ function RootNavigator() {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
 
+  // Android may have closed the app while the camera or gallery was open for a workout
+  // photo: upload what was picked and reopen that workout's summary.
+  const recovered = useRef(false);
+  useEffect(() => {
+    if (!ready || !session || recovered.current) return;
+    recovered.current = true;
+    void recoverPendingPhotos().then((id) => {
+      if (id) router.push({ pathname: '/workout/[id]', params: { id, finished: '1' } });
+    });
+  }, [ready, session]);
+
   if (!ready) return null;
 
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -90,7 +102,6 @@ function RootNavigator() {
           <Stack.Screen name="share/[id]" />
           <Stack.Screen name="user/[id]" />
           <Stack.Screen name="user/exercises/[id]" />
-          <Stack.Screen name="photo-crop" options={{ animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" />

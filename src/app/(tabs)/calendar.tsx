@@ -1,18 +1,17 @@
 // Training calendar: a month grid with your workout days marked, your weekly streak, and
-// the workouts on the chosen day.
+// the chosen day's workouts shown as posts (photos plus every exercise and set; several
+// workouts on one day stack and scroll).
 // - "Friends": dots under each day show which friends trained then (one colour each).
-// - Days where you added a photo have a white underline. Tapping one shows a small
-//   preview of the photo; tapping it again opens that day's post.
+// - Days where you added a photo have a white underline.
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CroppedImage } from '@/components/social/workout-photo';
+import { DayPost } from '@/components/social/day-post';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useWorkoutSummaries } from '@/lib/data/queries';
-import { formatDuration, formatNumber } from '@/lib/format';
 import { dayKey, monthGrid, weekStart, weekStreak } from '@/lib/progress';
 import { useSession } from '@/lib/session';
 import { useCalendar, type CalendarEntry } from '@/lib/social';
@@ -23,7 +22,6 @@ const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', '
 // One colour per friend, chosen to stay apart from the orange of your own days.
 const FRIEND_COLORS = ['#38BDF8', '#A78BFA', '#34D399', '#F472B6', '#FACC15', '#94A3B8'];
 const MAX_DOTS = 4;
-const PREVIEW = 92;
 
 export default function CalendarScreen() {
   const c = useColors();
@@ -33,7 +31,6 @@ export default function CalendarScreen() {
   const today = new Date();
   const [month, setMonth] = useState(() => ({ y: today.getFullYear(), m: today.getMonth() }));
   const [chosen, setChosen] = useState<string | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
   const [showFriends, setShowFriends] = useState(false);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
 
@@ -91,20 +88,8 @@ export default function CalendarScreen() {
     const d = new Date(month.y, month.m + n, 1);
     setMonth({ y: d.getFullYear(), m: d.getMonth() });
     setChosen(null);
-    setPreview(null);
   };
 
-  const pressDay = (k: string) => {
-    const photo = photoDays.get(k);
-    // Second tap on a photo day opens the post.
-    if (photo && preview === k) {
-      setPreview(null);
-      router.push({ pathname: '/post/[id]', params: { id: photo.workout_id } });
-      return;
-    }
-    setChosen(k);
-    setPreview(photo ? k : null);
-  };
 
   // The chosen day, else the latest workout day in this month.
   const shownDay =
@@ -211,7 +196,6 @@ export default function CalendarScreen() {
             ))}
           </View>
           {grid.map((row, r) => (
-            // Later rows draw over earlier ones, so a preview (which pops up over the row above) stays on top.
             <View key={r} style={styles.week}>
               {row.map((d, i) => {
                 if (!d) return <View key={i} style={styles.cell} />;
@@ -225,13 +209,13 @@ export default function CalendarScreen() {
                 return (
                   <View key={i} style={styles.cell}>
                     <Pressable
-                      onPress={() => pressDay(k)}
+                      onPress={() => setChosen(k)}
                       accessibilityRole="button"
                       accessibilityState={{ selected: isShown }}
                       accessibilityLabel={[
                         `${WEEKDAY_NAMES[i]} ${d.getDate()}${isToday ? ', today' : ''}`,
                         count ? `${count} ${count === 1 ? 'workout' : 'workouts'}` : 'rest day',
-                        photo ? (preview === k ? 'with a photo, tap again to open the post' : 'with a photo') : '',
+                        photo ? 'with a photo' : '',
                         friendNames.length ? `friends: ${friendNames.join(', ')}` : '',
                       ]
                         .filter(Boolean)
@@ -254,24 +238,6 @@ export default function CalendarScreen() {
                         ))}
                       </View>
                     </Pressable>
-                    {photo?.photo && preview === k ? (
-                      <Pressable
-                        onPress={() => pressDay(k)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Photo from ${photo.title}. Open the post`}
-                        style={[
-                          styles.preview,
-                          i === 0 ? { left: 0 } : i === 6 ? { right: 0 } : { left: '50%', marginLeft: -PREVIEW / 2 },
-                          { borderColor: c.text, backgroundColor: c.field },
-                        ]}>
-                        <CroppedImage photo={photo.photo} width={PREVIEW - 4} height={PREVIEW - 4} />
-                        <View style={styles.previewLabel}>
-                          <Text variant="caption" style={styles.previewText} numberOfLines={1}>
-                            Tap to open
-                          </Text>
-                        </View>
-                      </Pressable>
-                    ) : null}
                   </View>
                 );
               })}
@@ -295,23 +261,7 @@ export default function CalendarScreen() {
           </Text>
         ) : null}
         {dayWorkouts.map((w) => (
-          <Pressable
-            key={w.id}
-            onPress={() => router.push({ pathname: '/workout/[id]', params: { id: w.id } })}
-            accessibilityRole="button"
-            accessibilityLabel={`${w.title}, ${formatDuration(w.durationS)}, ${Math.round(w.volumeKg)} kilograms`}
-            style={({ pressed }) => [styles.workout, { backgroundColor: c.surface, opacity: pressed ? 0.85 : 1 }]}>
-            <View style={styles.flex}>
-              <Text variant="headline" numberOfLines={1}>
-                {w.title}
-              </Text>
-              <Text variant="label" tone="textSecondary">
-                {new Date(w.startedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} ·{' '}
-                {formatDuration(w.durationS)} · {formatNumber(Math.round(w.volumeKg))} kg · {w.sets} sets
-              </Text>
-            </View>
-            <Icon name="chevron-right" size={22} color={c.textMuted} />
-          </Pressable>
+          <DayPost key={w.id} workoutId={w.id} />
         ))}
         {dayFriends.length ? (
           <View style={styles.alsoTrained}>
@@ -372,22 +322,8 @@ const styles = StyleSheet.create({
   underline: { position: 'absolute', bottom: 6, width: 16, height: 2.5, borderRadius: 2, backgroundColor: '#FFFFFF' },
   dots: { flexDirection: 'row', gap: 3, height: 5 },
   dot: { width: 5, height: 5, borderRadius: 3 },
-  preview: {
-    position: 'absolute',
-    bottom: '88%',
-    zIndex: 10,
-    width: PREVIEW,
-    height: PREVIEW,
-    borderRadius: radius.control,
-    borderWidth: 2,
-    overflow: 'hidden',
-    boxShadow: '0 6px 18px rgba(0,0,0,0.45)',
-  },
-  previewLabel: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingVertical: 2, backgroundColor: 'rgba(0,0,0,0.6)' },
-  previewText: { color: '#FAFAFA', textAlign: 'center', textTransform: 'none' },
   section: { marginTop: space.sm },
   flex: { flex: 1, gap: 2 },
-  workout: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.card, borderCurve: 'continuous' },
   alsoTrained: { gap: space.sm },
   friendRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.card, borderCurve: 'continuous' },
 });
