@@ -1,0 +1,50 @@
+# Publishes the app code on every push to main as an over-the-air update (EAS Update,
+# branch/channel "production"). Installed Android apps download it in the background and
+# run it the next time they open. Only APKs with the same native code (runtime fingerprint)
+# take it; when native code changes, release a new APK with a version tag instead.
+#
+# Needs: secret EXPO_TOKEN (expo.dev → Account settings → Access tokens), plus the
+# EXPO_PUBLIC_SUPABASE_* variables the release workflow uses.
+name: OTA update
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ota-update
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Check configuration
+        run: |
+          [ -n "$EXPO_TOKEN" ] || { echo "::error::Secret EXPO_TOKEN is not set"; exit 1; }
+          [ -n "$EXPO_PUBLIC_SUPABASE_URL" ] && [ -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" ] || { echo "::error::Supabase variables are not set"; exit 1; }
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Never ship code that fails the checks.
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+      - name: Publish the update
+        run: |
+          MSG="$(git log -1 --pretty=%s)"
+          npx eas-cli@latest update --branch production --platform android --message "$MSG" --non-interactive

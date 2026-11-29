@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useActiveWorkout } from '@/lib/data/queries';
+import { useOtaUpdates } from '@/lib/ota';
 import { formatMegabytes } from '@/lib/updates-core';
 import {
   checkForUpdate,
@@ -28,6 +29,8 @@ const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 export function UpdateSheet() {
   const working = !!useActiveWorkout();
   useAutoCheck(updatesSupported && !__DEV__ && !working);
+  // App-code updates (no install prompt); the sheet below is for new APKs.
+  useOtaUpdates(working);
   const s = useUpdateState();
   const c = useColors();
   const insets = useSafeAreaInsets();
