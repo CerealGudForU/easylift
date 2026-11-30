@@ -83,18 +83,28 @@ export function PhotoCarousel({
   if (!photos.length) return null;
   const frameRatio = clampRatio(croppedRatio(photos[0]));
   const frameH = width / frameRatio;
+  const frameStyle = [styles.frame, flush && styles.flat, { width, height: frameH, backgroundColor: c.field }];
 
   return (
     <View style={[styles.carousel, flush && styles.flat, style]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      {width > 0 ? (
+      {width > 0 && photos.length === 1 ? (
+        // One photo: no ScrollView. On the web a ScrollView with scrolling off sets
+        // touch-action: none, so a swipe starting on the photo couldn't scroll the feed.
+        <Pressable
+          onPress={() => setViewer(0)}
+          accessibilityRole="imagebutton"
+          accessibilityLabel={`${label}. Open full screen`}
+          style={frameStyle}>
+          <CroppedImage photo={photos[0]} width={width} height={frameH} />
+        </Pressable>
+      ) : width > 0 ? (
         <ScrollView
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
-          scrollEnabled={photos.length > 1}
           scrollEventThrottle={32}
           onScroll={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
-          style={[styles.frame, flush && styles.flat, { width, height: frameH, backgroundColor: c.field }]}>
+          style={frameStyle}>
           {photos.map((p, i) => (
             <Pressable
               key={p.id}
