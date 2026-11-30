@@ -36,7 +36,8 @@ const RANGES = [
 type RangeKey = (typeof RANGES)[number]['key'];
 
 /** Chart metrics in chip order: strength first, then size of work. */
-const METRICS: RecordKind[] = ['e1rm', 'weight', 'setVolume', 'volume', 'reps'];
+// Heaviest weight first: it's the default chart.
+const METRICS: RecordKind[] = ['weight', 'e1rm', 'setVolume', 'volume', 'reps'];
 
 export default function ExerciseProgressScreen() {
   const c = useColors();

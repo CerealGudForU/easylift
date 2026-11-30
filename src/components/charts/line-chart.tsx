@@ -1,5 +1,6 @@
-// One metric over time (e.g. estimated 1RM per session). X is real time, so gaps
-// between sessions show as gaps. The selected point gets a crosshair.
+// One metric per session (e.g. heaviest weight). Sessions are evenly spaced, like Hevy,
+// so bunched-up sessions stay readable. Dots sit on the line (light centre, accent ring);
+// the selected one is solid with a soft halo and a vertical guide.
 import { Circle, Line, Path } from 'react-native-svg';
 
 import type { Point } from '@/lib/progress';
@@ -23,8 +24,9 @@ export function LineChart({ points, selected, onSelect, formatTick, formatDate, 
   const values = points.map((p) => p.value);
   const t0 = points[0]?.t ?? 0;
   const t1 = points[points.length - 1]?.t ?? 0;
-  const xOf = (t: number, g: Geometry) =>
-    t1 === t0 ? (g.left + g.right) / 2 : g.left + INSET + ((t - t0) / (t1 - t0)) * (g.right - g.left - 2 * INSET);
+  const n = points.length;
+  const xOf = (i: number, g: Geometry) =>
+    n <= 1 ? (g.left + g.right) / 2 : g.left + INSET + (i / (n - 1)) * (g.right - g.left - 2 * INSET);
 
   return (
     <ChartFrame
@@ -36,8 +38,8 @@ export function LineChart({ points, selected, onSelect, formatTick, formatDate, 
       hitTest={(x, g) => {
         let best: number | null = null;
         let dist = Infinity;
-        points.forEach((p, i) => {
-          const d = Math.abs(xOf(p.t, g) - x);
+        points.forEach((_, i) => {
+          const d = Math.abs(xOf(i, g) - x);
           if (d < dist) [best, dist] = [i, d];
         });
         return best;
@@ -52,32 +54,30 @@ export function LineChart({ points, selected, onSelect, formatTick, formatDate, 
             ]
       }>
       {(g) => {
-        const xy = points.map((p) => [xOf(p.t, g), g.y(p.value)] as const);
+        const xy = points.map((p, i) => [xOf(i, g), g.y(p.value)] as const);
         const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join(' ');
-        const area = xy.length > 1 ? `${line} L${xy[xy.length - 1][0]},${g.bottom} L${xy[0][0]},${g.bottom} Z` : '';
         const sel = xy[selected];
         // Dots on every point only while they stay readable; the selected one always.
         const showDots = points.length <= 24;
         return (
           <>
-            {area ? <Path d={area} fill={c.accent} fillOpacity={0.1} /> : null}
-            {xy.length > 1 ? (
-              <Path d={line} stroke={c.accent} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+            {sel ? (
+              <Line x1={sel[0]} x2={sel[0]} y1={g.top} y2={g.bottom} stroke={c.accent} strokeOpacity={0.5} strokeWidth={1.5} />
             ) : null}
-            {sel ? <Line x1={sel[0]} x2={sel[0]} y1={g.top} y2={g.bottom} stroke={c.textMuted} strokeWidth={1} /> : null}
+            {xy.length > 1 ? (
+              <Path d={line} stroke={c.accent} strokeWidth={3} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+            ) : null}
             {xy.map(([x, y], i) =>
-              showDots || i === selected ? (
-                <Circle
-                  key={i}
-                  cx={x}
-                  cy={y}
-                  r={i === selected ? 6 : 4}
-                  fill={c.accent}
-                  stroke={c.surface}
-                  strokeWidth={2}
-                />
+              showDots && i !== selected ? (
+                <Circle key={i} cx={x} cy={y} r={4} fill="#FFFFFF" stroke={c.accent} strokeWidth={2.5} />
               ) : null,
             )}
+            {sel ? (
+              <>
+                <Circle cx={sel[0]} cy={sel[1]} r={12} fill={c.accent} fillOpacity={0.3} />
+                <Circle cx={sel[0]} cy={sel[1]} r={6.5} fill={c.accent} />
+              </>
+            ) : null}
           </>
         );
       }}

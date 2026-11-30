@@ -51,6 +51,22 @@ export default function StatisticsScreen() {
             <Text variant="title" accessibilityRole="header">
               Statistics
             </Text>
+            {!query ? (
+              <Pressable
+                onPress={() => router.push('/muscles')}
+                accessibilityRole="button"
+                accessibilityLabel="Muscle distribution"
+                style={({ pressed }) => [styles.row, { backgroundColor: c.surface, opacity: pressed ? 0.85 : 1 }]}>
+                <Icon name="hexagon-outline" size={24} color={c.accent} />
+                <View style={styles.flex}>
+                  <Text variant="headline">Muscle distribution</Text>
+                  <Text variant="caption" tone="textMuted">
+                    Sets per muscle group, this period against the last
+                  </Text>
+                </View>
+                <Icon name="chevron-right" size={22} color={c.textMuted} />
+              </Pressable>
+            ) : null}
             {top && !query ? <MostImproved item={top} /> : null}
             {all.length > 0 ? (
               <View style={[styles.search, { backgroundColor: c.field }]}>
@@ -79,14 +95,14 @@ export default function StatisticsScreen() {
         }
         ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
         renderItem={({ item }) => {
-          const weighted = item.best.e1rm > 0;
-          const best = weighted ? formatMetric('e1rm', item.best.e1rm) : formatMetric('reps', item.best.reps);
+          const weighted = item.best.weight > 0;
+          const best = weighted ? formatMetric('weight', item.best.weight) : formatMetric('reps', item.best.reps);
           const change = item.change ? `, ${item.change.pct > 0 ? 'up' : item.change.pct < 0 ? 'down' : 'no change,'} ${Math.abs(item.change.pct)} percent in 30 days` : '';
           return (
             <Pressable
               onPress={() => router.push({ pathname: '/exercises/[id]', params: { id: item.exercise.id } })}
               accessibilityRole="button"
-              accessibilityLabel={`${item.exercise.name}, ${item.sessions} sessions, best ${weighted ? 'estimated one-rep max' : 'reps'} ${best}${change}`}
+              accessibilityLabel={`${item.exercise.name}, ${item.sessions} sessions, best ${weighted ? 'heaviest weight' : 'reps'} ${best}${change}`}
               style={({ pressed }) => [styles.row, { backgroundColor: c.surface, opacity: pressed ? 0.85 : 1 }]}>
               <View style={styles.flex}>
                 <Text variant="headline" numberOfLines={1}>
@@ -100,7 +116,7 @@ export default function StatisticsScreen() {
               <View style={styles.best}>
                 <Text variant="stat">{best}</Text>
                 <Text variant="caption" tone="textMuted">
-                  {weighted ? 'EST. 1RM' : 'BEST SET'}
+                  {weighted ? 'Heaviest' : 'Most reps'}
                 </Text>
               </View>
               <Icon name="chevron-right" size={22} color={c.textMuted} />

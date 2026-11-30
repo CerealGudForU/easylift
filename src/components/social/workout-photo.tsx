@@ -6,8 +6,7 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, useWindowD
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionSheet } from '@/components/ui/action-sheet';
-import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
+import { Icon, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import {
   addWorkoutPhotos,
@@ -65,7 +64,18 @@ const clampRatio = (r: number) => Math.min(1.91, Math.max(0.8, r));
  * One or more photos, swiped sideways, with page dots. Every photo covers the frame.
  * Tap a photo to see it full screen.
  */
-export function PhotoCarousel({ photos, label, style }: { photos: Photo[]; label: string; style?: ViewStyle }) {
+export function PhotoCarousel({
+  photos,
+  label,
+  style,
+  flush,
+}: {
+  photos: Photo[];
+  label: string;
+  style?: ViewStyle;
+  /** Edge to edge, with square corners (feed posts). */
+  flush?: boolean;
+}) {
   const c = useColors();
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
@@ -75,7 +85,7 @@ export function PhotoCarousel({ photos, label, style }: { photos: Photo[]; label
   const frameH = width / frameRatio;
 
   return (
-    <View style={[styles.carousel, style]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+    <View style={[styles.carousel, flush && styles.flat, style]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {width > 0 ? (
         <ScrollView
           horizontal
@@ -84,7 +94,7 @@ export function PhotoCarousel({ photos, label, style }: { photos: Photo[]; label
           scrollEnabled={photos.length > 1}
           scrollEventThrottle={32}
           onScroll={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
-          style={[styles.frame, { width, height: frameH, backgroundColor: c.field }]}>
+          style={[styles.frame, flush && styles.flat, { width, height: frameH, backgroundColor: c.field }]}>
           {photos.map((p, i) => (
             <Pressable
               key={p.id}
@@ -163,13 +173,41 @@ export function PhotoViewer({ photos, start, onClose }: { photos: Photo[]; start
   );
 }
 
+/** A square, icon-only button for adding photos. */
+function SquareButton({
+  icon,
+  label,
+  loading,
+  disabled,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  loading: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled, busy: loading }}
+      style={({ pressed }) => [styles.square, { backgroundColor: c.field, opacity: disabled && !loading ? 0.5 : pressed ? 0.7 : 1 }]}>
+      {loading ? <ActivityIndicator color={c.accent} /> : <Icon name={icon} size={30} color={c.accent} />}
+    </Pressable>
+  );
+}
+
 const MESSAGES = {
   denied: 'EasyLift needs permission for that. You can allow it in your phone settings.',
   failed: "Couldn't upload. Check your connection and try again.",
   full: `A workout can have up to ${MAX_PHOTOS} photos.`,
 } as const;
 
-/** The summary's photo strip: thumbnails (tap to remove) and Add buttons. */
+/** The summary's photo row: thumbnails (tap to remove), then square camera and gallery buttons. */
 export function WorkoutPhotos({ workoutId }: { workoutId: string }) {
   const c = useColors();
   const q = useWorkoutPhotos(workoutId);
@@ -188,42 +226,48 @@ export function WorkoutPhotos({ workoutId }: { workoutId: string }) {
     if (!r.ok && r.reason !== 'cancelled') setError(r.reason);
   };
 
+  const blocked = !!busy || recovering === 'uploading';
+  const full = photos.length >= MAX_PHOTOS;
+
   return (
-    <View style={[styles.card, { backgroundColor: c.surface }]}>
-      {photos.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
-          {photos.map((p, i) => (
-            <Pressable
-              key={p.id}
-              onPress={() => setMenu(p)}
-              accessibilityRole="button"
-              accessibilityLabel={`Photo ${i + 1}. Remove`}
-              style={({ pressed }) => [styles.thumb, { opacity: pressed ? 0.8 : 1 }]}>
-              <CroppedImage photo={p} width={THUMB * Math.min(1.91, Math.max(0.5, croppedRatio(p)))} height={THUMB} />
-            </Pressable>
-          ))}
-        </ScrollView>
-      ) : (
-        <View style={styles.prompt}>
-          <View style={[styles.badge, { backgroundColor: c.field }]}>
-            <Icon name="camera-outline" size={24} color={c.accent} />
+    <View style={styles.photos}>
+      {/* Photos, then square camera and gallery buttons at the end of the same row. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+        {photos.map((p, i) => (
+          <Pressable
+            key={p.id}
+            onPress={() => setMenu(p)}
+            accessibilityRole="button"
+            accessibilityLabel={`Photo ${i + 1}. Remove`}
+            style={({ pressed }) => [styles.thumb, { opacity: pressed ? 0.8 : 1 }]}>
+            <CroppedImage photo={p} width={THUMB} height={THUMB} />
+          </Pressable>
+        ))}
+        {recovering === 'uploading' ? (
+          <View style={[styles.square, { backgroundColor: c.field }]} accessible accessibilityLabel="Adding your photo">
+            <ActivityIndicator color={c.accent} />
           </View>
-          <View style={styles.flex}>
-            <Text variant="headline">Add photos</Text>
-            <Text variant="label" tone="textMuted">
-              Friends see them with this workout in their feed.
-            </Text>
-          </View>
-        </View>
-      )}
-      {recovering === 'uploading' ? (
-        <View style={styles.prompt}>
-          <ActivityIndicator color={c.accent} />
-          <Text variant="label" tone="textSecondary">
-            Adding your photo…
-          </Text>
-        </View>
-      ) : recovering === 'failed' ? (
+        ) : null}
+        {!full ? (
+          <>
+            <SquareButton
+              icon="camera-outline"
+              label="Take photo"
+              loading={busy === 'camera'}
+              disabled={blocked}
+              onPress={() => add('camera')}
+            />
+            <SquareButton
+              icon="image-multiple-outline"
+              label="Choose photos"
+              loading={busy === 'library'}
+              disabled={blocked}
+              onPress={() => add('library')}
+            />
+          </>
+        ) : null}
+      </ScrollView>
+      {recovering === 'failed' ? (
         <Text variant="label" tone="danger">
           {MESSAGES.failed}
         </Text>
@@ -233,26 +277,6 @@ export function WorkoutPhotos({ workoutId }: { workoutId: string }) {
           Photos need a connection.
         </Text>
       ) : null}
-      <View style={styles.buttons}>
-        <Button
-          label="Take photo"
-          icon="camera"
-          compact
-          loading={busy === 'camera'}
-          disabled={!!busy || recovering === 'uploading' || photos.length >= MAX_PHOTOS}
-          onPress={() => add('camera')}
-          style={styles.flex}
-        />
-        <Button
-          label="Choose"
-          icon="image-multiple-outline"
-          compact
-          loading={busy === 'library'}
-          disabled={!!busy || recovering === 'uploading' || photos.length >= MAX_PHOTOS}
-          onPress={() => add('library')}
-          style={styles.flex}
-        />
-      </View>
       {error ? (
         <Text variant="label" tone="danger">
           {MESSAGES[error]}
@@ -276,13 +300,14 @@ export function WorkoutPhotos({ workoutId }: { workoutId: string }) {
   );
 }
 
-const THUMB = 96;
+const THUMB = 76;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   carousel: { borderRadius: radius.control, overflow: 'hidden' },
   frame: { borderRadius: radius.control },
+  flat: { borderRadius: 0 },
   viewer: { flex: 1, backgroundColor: '#000' },
   viewerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: size.touch, paddingHorizontal: space.md },
   close: { width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center' },
@@ -290,10 +315,8 @@ const styles = StyleSheet.create({
   viewerPage: { alignItems: 'center', justifyContent: 'center' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, paddingTop: space.sm },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  card: { borderRadius: radius.card, borderCurve: 'continuous', padding: space.md, gap: space.md },
   strip: { gap: space.sm },
   thumb: { borderRadius: radius.control, overflow: 'hidden' },
-  prompt: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  badge: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  buttons: { flexDirection: 'row', gap: space.sm },
+  photos: { gap: space.sm },
+  square: { width: THUMB, height: THUMB, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
 });

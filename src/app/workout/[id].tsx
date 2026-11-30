@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Divider, StatRow } from '@/components/social/feed-card';
 import { WorkoutPhotos } from '@/components/social/workout-photo';
 import { ActionSheet } from '@/components/ui/action-sheet';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,7 @@ import { exercisesOf, newBests, setsOf, useWorkoutData, workoutStats } from '@/l
 import { equipmentLabel } from '@/lib/exercise-labels';
 import { formatDuration, formatNumber, formatWorkoutDate } from '@/lib/format';
 import { formatMetric, formatRecordSet, RECORD_LABEL } from '@/lib/progress-labels';
-import { fonts, radius, size, space, useColors } from '@/theme';
+import { fonts, size, space, useColors } from '@/theme';
 
 export default function WorkoutDetailScreen() {
   const c = useColors();
@@ -114,20 +115,31 @@ export default function WorkoutDetailScreen() {
           </Text>
         </View>
 
-        <WorkoutPhotos workoutId={workout.id} />
-
-        <View style={[styles.stats, { backgroundColor: c.surface }]}>
-          <Stat label="Duration" value={formatDuration(stats.durationS)} />
-          <Stat label="Volume" value={`${formatNumber(Math.round(stats.volumeKg))} kg`} />
-          <Stat label="Sets" value={String(stats.sets)} />
+        {/* Hevy-style: stats between thin lines, then the photos, with no boxes. */}
+        <View>
+          <Divider inset={0} />
+          <View style={styles.stats}>
+            <StatRow
+              spread
+              stats={[
+                { label: 'Duration', value: formatDuration(stats.durationS), accent: true },
+                { label: 'Volume', value: `${formatNumber(Math.round(stats.volumeKg))} kg` },
+                { label: 'Sets', value: String(stats.sets) },
+              ]}
+            />
+          </View>
+          <Divider inset={0} />
         </View>
 
+        <WorkoutPhotos workoutId={workout.id} />
+
+        {bests.length ? <Divider inset={0} /> : null}
         {bests.length ? (
-          <View style={[styles.card, { backgroundColor: c.surface }]}>
+          <View style={styles.section}>
             <View style={styles.bestHead}>
               <Icon name="trophy" size={20} color={c.accent} />
-              <Text variant="caption" tone="textSecondary">
-                {bests.length === 1 ? 'NEW PERSONAL RECORD' : `${bests.length} NEW PERSONAL RECORDS`}
+              <Text variant="label" tone="textSecondary">
+                {bests.length === 1 ? 'New personal record' : `${bests.length} new personal records`}
               </Text>
             </View>
             {bests.map((b, i) => (
@@ -157,7 +169,8 @@ export default function WorkoutDetailScreen() {
         {view.exercises.map((x) => {
           const labels = setLabels(x.sets.map((s) => ({ id: s.id, type: s.set_type, weightKg: null, reps: null, done: true })));
           return (
-            <View key={x.id} style={[styles.card, { backgroundColor: c.surface }]}>
+            <View key={x.id} style={styles.section}>
+              <Divider inset={0} />
               <Pressable
                 onPress={() => router.push({ pathname: '/exercises/[id]', params: { id: x.exerciseId } })}
                 accessibilityRole="button"
@@ -224,17 +237,6 @@ export default function WorkoutDetailScreen() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.stat}>
-      <Text variant="caption" tone="textMuted">
-        {label.toUpperCase()}
-      </Text>
-      <Text variant="stat">{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   missing: { alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.lg },
@@ -245,9 +247,8 @@ const styles = StyleSheet.create({
   badge: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   titleBlock: { gap: 2 },
   titleInput: { fontFamily: fonts.condensedBold, fontSize: 26, lineHeight: 30, padding: 0, outlineWidth: 0 },
-  stats: { flexDirection: 'row', justifyContent: 'space-around', borderRadius: radius.card, paddingVertical: space.lg },
-  stat: { alignItems: 'center', gap: 2 },
-  card: { borderRadius: radius.card, borderCurve: 'continuous', padding: space.md, gap: space.sm },
+  stats: { paddingVertical: space.md },
+  section: { gap: space.sm },
   bestHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   bestRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
   exHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FeedCard } from '@/components/social/feed-card';
+import { FeedCard, PostSeparator } from '@/components/social/feed-card';
 import { FriendsRow } from '@/components/social/friends-row';
 import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
@@ -64,7 +64,11 @@ export default function FeedScreen() {
         contentContainerStyle={[styles.list, items.length === 0 && styles.grow]}
         ListHeaderComponent={
           <>
-            {friendsNow.data?.length ? <FriendsRow friends={friendsNow.data} /> : null}
+            {friendsNow.data?.length ? (
+              <View style={styles.friends}>
+                <FriendsRow friends={friendsNow.data} />
+              </View>
+            ) : null}
             {offline && items.length ? (
               <View style={[styles.offline, { backgroundColor: c.field }]} accessibilityRole="alert">
                 <Icon name="cloud-off-outline" size={18} color={c.textSecondary} />
@@ -73,8 +77,10 @@ export default function FeedScreen() {
                 </Text>
               </View>
             ) : null}
+            {items.length ? <PostSeparator /> : null}
           </>
         }
+        ItemSeparatorComponent={PostSeparator}
         renderItem={({ item }) => (
           <FeedCard
             item={item}
@@ -182,9 +188,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.lg, minHeight: size.touch },
   flex: { flex: 1 },
-  list: { padding: space.lg, gap: space.lg },
+  list: { paddingBottom: space.lg },
+  friends: { paddingHorizontal: space.lg, paddingBottom: space.md },
   grow: { flexGrow: 1 },
-  offline: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: 10, marginTop: space.md },
+  offline: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: 10, marginHorizontal: space.lg, marginBottom: space.md },
   footer: { marginVertical: space.xl },
   headerButton: { width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center' },
   badge: {
@@ -199,7 +206,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, paddingBottom: space.huge },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.lg, paddingBottom: space.huge },
   emptyBadge: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center', maxWidth: 300 },
   cta: { marginTop: space.sm, alignSelf: 'stretch' },

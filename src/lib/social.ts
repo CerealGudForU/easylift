@@ -25,7 +25,15 @@ export type FeedItem = {
   exercise_count: number;
   set_count: number;
   volume_kg: number;
-  top_exercises: { name: string; sets: number }[];
+  /** First 3 exercises. Reps, muscle and equipment are missing from feeds cached before 0.1.3. */
+  top_exercises: {
+    name: string;
+    sets: number;
+    min_reps?: number | null;
+    max_reps?: number | null;
+    muscle?: string | null;
+    equipment?: string | null;
+  }[];
   like_count: number;
   comment_count: number;
   liked: boolean;

@@ -28,7 +28,7 @@ const METRICS = {
     tick: compact,
   },
   duration: {
-    label: 'Time',
+    label: 'Duration',
     value: (w: { durationS: number }) => w.durationS / 3600,
     format: (v: number) => (v > 0 ? formatDuration(v * 3600) : '0m'),
     tick: (v: number) => `${compact(v)}h`,
@@ -36,9 +36,10 @@ const METRICS = {
 } as const;
 type Metric = keyof typeof METRICS;
 
-export function WeeklyCard({ workouts }: { workouts: WorkoutSummary[] }) {
+/** `flat` drops the card background (the Hevy-style profile). */
+export function WeeklyCard({ workouts, flat, initial = 'workouts' }: { workouts: WorkoutSummary[]; flat?: boolean; initial?: Metric }) {
   const c = useColors();
-  const [metric, setMetric] = useState<Metric>('workouts');
+  const [metric, setMetric] = useState<Metric>(initial);
   const [selected, setSelected] = useState(WEEKS - 1);
   const weeks = useMemo(() => weeklyTotals(workouts, WEEKS), [workouts]);
   const m = METRICS[metric];
@@ -48,10 +49,10 @@ export function WeeklyCard({ workouts }: { workouts: WorkoutSummary[] }) {
   const total = values.reduce((a, b) => a + b, 0);
 
   return (
-    <View style={[styles.card, { backgroundColor: c.surface }]}>
+    <View style={[styles.card, flat ? styles.flat : { backgroundColor: c.surface }]}>
       <View style={styles.readout}>
         <Text variant="caption" tone="textMuted">
-          {isThisWeek ? 'THIS WEEK' : `WEEK OF ${formatShortDate(week.start.getTime()).toUpperCase()}`}
+          {isThisWeek ? 'This week' : `Week of ${formatShortDate(week.start.getTime())}`}
         </Text>
         <Text variant="display">{m.format(values[selected])}</Text>
       </View>
@@ -77,6 +78,7 @@ export function WeeklyCard({ workouts }: { workouts: WorkoutSummary[] }) {
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.card, borderCurve: 'continuous', padding: space.lg, gap: space.md },
+  flat: { padding: 0 },
   readout: { gap: 2 },
   chips: { flexDirection: 'row', gap: space.sm },
 });

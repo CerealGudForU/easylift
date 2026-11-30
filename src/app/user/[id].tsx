@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WeeklyCard } from '@/components/progress/weekly-card';
 import { Avatar } from '@/components/social/avatar';
 import { ExerciseList } from '@/components/social/exercise-history';
-import { FeedCard } from '@/components/social/feed-card';
+import { FeedCard, PostSeparator } from '@/components/social/feed-card';
 import { ActionSheet } from '@/components/ui/action-sheet';
 import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
@@ -203,14 +203,19 @@ export default function UserScreen() {
             <Text variant="caption" tone="textMuted" accessibilityRole="header">
               {stats.total ? 'WORKOUTS' : 'NO WORKOUTS YET'}
             </Text>
-            {items.map((item) => (
-              <FeedCard
-                key={item.id}
-                item={item}
-                mine={item.owner_id === session?.user.id}
-                onLike={(v) => like.mutate({ workoutId: item.id, like: v })}
-              />
-            ))}
+            {/* Posts run edge to edge, split by grey bands. */}
+            <View style={styles.bleed}>
+              {items.map((item, i) => (
+                <View key={item.id}>
+                  {i > 0 ? <PostSeparator /> : null}
+                  <FeedCard
+                    item={item}
+                    mine={item.owner_id === session?.user.id}
+                    onLike={(v) => like.mutate({ workoutId: item.id, like: v })}
+                  />
+                </View>
+              ))}
+            </View>
             {feed.hasNextPage ? (
               <Button label="Show more" loading={feed.isFetchingNextPage} onPress={() => feed.fetchNextPage()} />
             ) : null}
@@ -278,5 +283,6 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   tile: { flexGrow: 1, flexBasis: '45%', borderRadius: radius.card, padding: space.md, gap: 2 },
   exCard: { gap: 0, paddingBottom: space.sm },
+  bleed: { marginHorizontal: -space.lg },
   exHead: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, marginTop: -space.sm },
 });

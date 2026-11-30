@@ -1,7 +1,7 @@
 // Shared chart scaffolding: measures its width, draws recessive gridlines with y-axis
 // labels, and turns a tap or drag on the plot into "which point is this?".
-// Marks follow the dataviz specs: 2px lines, ≥8px dots with a surface ring, a 10%
-// area wash, bars ≤24px with a 4px rounded end, hairline solid gridlines.
+// Marks: 3px lines with ringed dots on them (see line-chart.tsx), bars ≤24px with a 4px
+// rounded end, hairline solid gridlines.
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
@@ -12,7 +12,7 @@ import { space, useColors } from '@/theme';
 
 export const PLOT_HEIGHT = 168;
 export const GUTTER = 44; // y-axis labels
-const TOP = 10;
+const TOP = 14; // room for the selected dot's halo on the top gridline
 const RIGHT = 10;
 const BOTTOM = 10; // room for a dot (with its ring) sitting on the lowest gridline
 

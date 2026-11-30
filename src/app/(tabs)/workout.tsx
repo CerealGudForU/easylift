@@ -46,8 +46,21 @@ export default function WorkoutTab() {
   return (
     <View style={[styles.screen, { backgroundColor: c.bg }]}>
     <ScrollView
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + space.lg, paddingBottom: active ? space.huge : 112 }]}>
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + space.lg, paddingBottom: space.huge }]}>
       <Text variant="title">Workout</Text>
+
+      {/* Hevy-style: starting an empty workout is the first row. While one is running,
+          the in-progress card below and the bar above the tabs replace it. */}
+      {!active ? (
+        <Pressable
+          onPress={() => start()}
+          accessibilityRole="button"
+          accessibilityLabel="Start empty workout"
+          style={({ pressed }) => [styles.startRow, { backgroundColor: c.surface, opacity: pressed ? 0.8 : 1 }]}>
+          <Icon name="plus" size={24} color={c.text} />
+          <Text variant="headline">Start empty workout</Text>
+        </Pressable>
+      ) : null}
 
       {active ? (
         <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.accent, borderWidth: 1 }]}>
@@ -99,29 +112,13 @@ export default function WorkoutTab() {
               </Text>
             </Pressable>
             {!active ? (
-              <Button label="Start routine" variant="secondary" icon="play" onPress={() => start(r.id)} />
+              <Button label="Start routine" variant="primary" onPress={() => start(r.id)} />
             ) : null}
           </View>
         ))
       )}
     </ScrollView>
 
-    {/* Floating start button. While a workout is running, the in-progress card and bar replace it. */}
-    {!active ? (
-      <Pressable
-        onPress={() => start()}
-        accessibilityRole="button"
-        accessibilityLabel="Start workout"
-        style={({ pressed }) => [
-          styles.fab,
-          { backgroundColor: c.accent, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
-        ]}>
-        <Icon name="play" size={24} color={c.onAccent} />
-        <Text variant="headline" style={{ color: c.onAccent }}>
-          Start Workout
-        </Text>
-      </Pressable>
-    ) : null}
     </View>
   );
 }
@@ -129,17 +126,14 @@ export default function WorkoutTab() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: space.lg, gap: space.lg },
-  fab: {
-    position: 'absolute',
-    bottom: space.lg,
-    alignSelf: 'center',
+  startRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
+    gap: space.md,
     minHeight: 56,
-    paddingHorizontal: space.xxl,
-    borderRadius: radius.pill,
-    boxShadow: '0 6px 20px rgba(0,0,0,0.45)',
+    paddingHorizontal: space.lg,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
   },
   card: { borderRadius: radius.card, borderCurve: 'continuous', padding: space.lg, gap: space.sm },
   emptyCard: { alignItems: 'center', gap: space.md },

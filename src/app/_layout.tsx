@@ -98,6 +98,8 @@ function RootNavigator() {
           <Stack.Screen name="routine/[id]" />
           <Stack.Screen name="friends" />
           <Stack.Screen name="notifications" />
+          <Stack.Screen name="muscles" />
+          <Stack.Screen name="settings" />
           <Stack.Screen name="post/[id]" />
           <Stack.Screen name="share/[id]" />
           <Stack.Screen name="user/[id]" />
