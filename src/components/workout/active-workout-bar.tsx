@@ -11,6 +11,7 @@ import { formatClock } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { restTimer, useRest } from '@/lib/rest-timer';
 import { useNow } from '@/lib/use-now';
+import { WORKOUT_PILL } from '@/components/ui/tab-space';
 import { radius, size, space, useColors } from '@/theme';
 
 /**
@@ -56,7 +57,7 @@ function Bar({ id, title, startedAt }: { id: string; title: string; startedAt: n
   const detail = restLeft > 0 ? `Rest ${formatClock(restLeft)}` : (current ?? 'No exercises yet');
 
   return (
-    <View style={styles.wrap} pointerEvents="box-none">
+    <View pointerEvents="box-none">
       <View style={[styles.pill, { backgroundColor: c.surfaceRaised, borderColor: c.border }]}>
         <Pressable
           onPress={open}
@@ -105,12 +106,12 @@ function Bar({ id, title, startedAt }: { id: string; title: string; startedAt: n
 const ROUND = size.touch;
 
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: space.sm, paddingVertical: space.sm },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
     padding: 6,
+    height: WORKOUT_PILL,
     borderRadius: radius.pill,
     borderWidth: StyleSheet.hairlineWidth,
     // Lifts it off whatever scrolls underneath.
