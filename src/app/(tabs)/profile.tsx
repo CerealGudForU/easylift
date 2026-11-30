@@ -17,10 +17,12 @@ import { weekStreak } from '@/lib/progress';
 import { useSession, useUsername } from '@/lib/session';
 import { useFeed, useFriends, useToggleLike } from '@/lib/social';
 import { radius, size, space, useColors } from '@/theme';
+import { useTabBarSpace } from '@/components/ui/tab-glass';
 
 export default function ProfileScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const tabSpace = useTabBarSpace();
   const username = useUsername();
   const { session } = useSession();
   const myId = session?.user.id;
@@ -102,7 +104,7 @@ export default function ProfileScreen() {
         keyExtractor={(x) => x.id}
         ListHeaderComponent={header}
         ItemSeparatorComponent={PostSeparator}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, { paddingBottom: tabSpace + space.lg }]}
         renderItem={({ item }) => (
           <FeedCard item={item} mine onLike={(v) => like.mutate({ workoutId: item.id, like: v })} />
         )}

@@ -10,7 +10,10 @@ import type { BottomTabBarProps } from 'expo-router/tabs';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ActiveWorkoutBar } from '@/components/workout/active-workout-bar';
-import { fonts, space, useColors } from '@/theme';
+import { fonts, radius, space, useColors } from '@/theme';
+
+import { Glass } from './glass';
+import { BAR_GAP, TAB_PILL, useTabTarget } from './tab-glass';
 
 import { Icon, type IconName } from './icon';
 import { Text } from './text';
@@ -23,17 +26,16 @@ const TABS: Record<string, { label: string; icon: IconName }> = {
   profile: { label: 'Profile', icon: 'account-outline' },
 };
 
+// Liquid glass: the bar floats over the screens as a glass pill (with the workout
+// pill above it), blurring the open tab (see tab-glass.tsx).
 export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const c = useColors();
+  const target = useTabTarget(state.routes[state.index]?.key ?? '');
   return (
-    <View collapsable={false}>
-      <ActiveWorkoutBar />
-      <View
-        accessibilityRole="tablist"
-        style={[
-          styles.bar,
-          { backgroundColor: c.surfaceRaised, borderTopColor: c.border, paddingBottom: insets.bottom },
-        ]}>
+    <View collapsable={false} pointerEvents="box-none" style={[styles.float, { paddingBottom: insets.bottom + BAR_GAP }]}>
+      <ActiveWorkoutBar target={target} />
+      <Glass target={target} radius={radius.pill} style={styles.pill}>
+      <View accessibilityRole="tablist" style={styles.bar}>
         {state.routes.map((route, i) => {
           const tab = TABS[route.name];
           if (!tab) return null;
@@ -60,12 +62,15 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
           );
         })}
       </View>
+      </Glass>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 56, paddingTop: space.xs },
+  float: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.md, gap: BAR_GAP },
+  pill: { height: TAB_PILL },
+  bar: { flex: 1, flexDirection: 'row', paddingHorizontal: space.xs },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
   label: { fontFamily: fonts.medium, fontSize: 12, letterSpacing: 0 },
 });

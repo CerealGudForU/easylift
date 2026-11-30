@@ -12,10 +12,12 @@ import { Text } from '@/components/ui/text';
 import { useSession } from '@/lib/session';
 import { useFeed, useFriends, useFriendsNow, useToggleLike, useUnreadCount } from '@/lib/social';
 import { size, space, useColors } from '@/theme';
+import { useTabBarSpace } from '@/components/ui/tab-glass';
 
 export default function FeedScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const tabSpace = useTabBarSpace();
   const { session } = useSession();
   const feed = useFeed();
   const friends = useFriends();
@@ -61,7 +63,7 @@ export default function FeedScreen() {
       <FlatList
         data={items}
         keyExtractor={(x) => x.id}
-        contentContainerStyle={[styles.list, items.length === 0 && styles.grow]}
+        contentContainerStyle={[styles.list, { paddingBottom: tabSpace + space.lg }, items.length === 0 && styles.grow]}
         ListHeaderComponent={
           <>
             {friendsNow.data?.length ? (

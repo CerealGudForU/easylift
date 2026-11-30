@@ -17,10 +17,12 @@ import { formatWorkoutDate } from '@/lib/format';
 import { series } from '@/lib/progress';
 import { formatMetric, formatShortDate } from '@/lib/progress-labels';
 import { fonts, radius, size, space, useColors } from '@/theme';
+import { useTabBarSpace } from '@/components/ui/tab-glass';
 
 export default function StatisticsScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const tabSpace = useTabBarSpace();
   const all = usePerformedExercises();
   const [query, setQuery] = useState('');
 
@@ -45,7 +47,7 @@ export default function StatisticsScreen() {
         data={list}
         keyExtractor={(x) => x.exercise.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + space.lg, paddingBottom: space.huge }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + space.lg, paddingBottom: tabSpace + space.lg }]}
         ListHeaderComponent={
           <View style={styles.head}>
             <Text variant="title" accessibilityRole="header">

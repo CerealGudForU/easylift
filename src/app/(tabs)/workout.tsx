@@ -11,10 +11,12 @@ import { byPosition } from '@/lib/data/order';
 import { useActiveWorkout } from '@/lib/data/queries';
 import { liveRows, useTable } from '@/lib/data/store';
 import { radius, size, space, useColors } from '@/theme';
+import { useTabBarSpace } from '@/components/ui/tab-glass';
 
 export default function WorkoutTab() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const tabSpace = useTabBarSpace();
   const active = useActiveWorkout();
   const routinesT = useTable('routines');
   const rexT = useTable('routine_exercises');
@@ -46,7 +48,7 @@ export default function WorkoutTab() {
   return (
     <View style={[styles.screen, { backgroundColor: c.bg }]}>
     <ScrollView
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + space.lg, paddingBottom: space.huge }]}>
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + space.lg, paddingBottom: tabSpace + space.lg }]}>
       <Text variant="title">Workout</Text>
 
       {/* Hevy-style: starting an empty workout is the first row. While one is running,

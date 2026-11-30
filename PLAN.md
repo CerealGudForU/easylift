@@ -275,7 +275,13 @@ Mockups approved by the user after studying Hevy on their phone. Five tabs kept 
 ### 7.8 Editing past workouts, set tables (2026-11-30)
 - **Edit workout** (`/workout/edit/[id]`): built from Edit routine's parts (✕ / title / Save header, fields, `ExerciseCard`, open-a-set steppers, set types, exercise menu, Add exercise, Delete), plus Started and Duration (stepper sheets in `when-sheet.tsx`, no native date picker so no new APK) and photos. No rest chip or checkboxes. A draft until Save (`loadWorkoutDraft` / `saveWorkoutEdit` in `actions.ts`): sets without reps and exercises without sets are dropped, new sets count as done, PREVIOUS shows the session before this workout (`lastPerformance(…, before)`). Photos still add/remove straight away.
 - **⋯ on your own workouts** (`own-workout-menu.tsx`): feed and profile posts, the full post and the workout screen offer Edit workout and Delete workout (asks first; one sheet swaps to the confirmation). `afterOwnWorkoutChange` drops a deleted workout from cached feeds and reloads feeds and the post once the change has synced.
+- **Sets per muscle** (`/muscle-sets`, from Statistics): a line per primary muscle by week or month (3 months to all time) with a tickable list; shares `useWorkoutMuscles` with Muscle distribution.
 - **Set tables** (`set-table.tsx`): whole set lists (calendar day posts, posts, workout summary, exercise history) use the editor's SET / KG / REPS columns instead of "40 kg × 4"; bodyweight exercises drop KG. Single-line spots keep "×": record captions, the PREVIOUS column, share text.
+
+### 7.9 Liquid glass tab bar, 0.2.0 (2026-11-30)
+- The tab bar and the workout pill float over the tab screens as glass (`components/ui/glass.tsx`, `tab-glass.tsx`) and blur what scrolls underneath. `expo-blur` is native, so this shipped as APK **v0.2.0**; over-the-air updates only reach 0.2.0+ from here on.
+- Android blurs only content inside a `BlurTargetView`: each tab screen is wrapped in one through the navigator's `screenLayout`, and the bar blurs the open tab's target. Tab screens pad their bottom with `useTabBarSpace()`.
+- Tried and dropped: glass cards on the stats pages and a glass sheet over post photos (felt inconsistent). The trial lives on branch `liquid-glass`, which also has `APP_VARIANT=glass` for a side-by-side "EasyLift Glass" test app. Tag `before-liquid-glass` (07fb046) is the last version without glass.
 
 **Per-screen definition of done** (Appllama + UI UX Pro Max combined): light/dark, safe areas, empty/loading/error/long-content states, 44px targets, large text, reduced motion respected, motion checked in an emulator screen recording, works offline.
 

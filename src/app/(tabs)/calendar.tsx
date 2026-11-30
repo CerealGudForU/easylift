@@ -16,6 +16,7 @@ import { dayKey, monthGrid, weekStart, weekStreak } from '@/lib/progress';
 import { useSession } from '@/lib/session';
 import { useCalendar, type CalendarEntry } from '@/lib/social';
 import { radius, space, useColors } from '@/theme';
+import { useTabBarSpace } from '@/components/ui/tab-glass';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -26,6 +27,7 @@ const MAX_DOTS = 4;
 export default function CalendarScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const tabSpace = useTabBarSpace();
   const me = useSession().session?.user.id;
   const workouts = useWorkoutSummaries();
   const today = new Date();
@@ -108,7 +110,7 @@ export default function CalendarScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: c.bg }]}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + space.lg, paddingBottom: space.huge }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + space.lg, paddingBottom: tabSpace + space.lg }]}>
         <View style={styles.titleRow}>
           <Text variant="title" accessibilityRole="header" style={styles.flex}>
             Calendar

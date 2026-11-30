@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type RefObject } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ActionSheet } from '@/components/ui/action-sheet';
+import { Glass, type GlassTarget } from '@/components/ui/glass';
+import { WORKOUT_PILL } from '@/components/ui/tab-glass';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { deleteWorkout } from '@/lib/data/actions';
@@ -22,16 +24,16 @@ import { radius, size, space, useColors } from '@/theme';
  * the next tab switch then crashed with "addViewAt: … The specified child already has
  * a parent" while re-parenting the tab icons.
  */
-export function ActiveWorkoutBar() {
+export function ActiveWorkoutBar({ target }: { target?: RefObject<GlassTarget | null> }) {
   const active = useActiveWorkout();
   return (
     <View collapsable={false}>
-      {active ? <Bar id={active.id} title={active.title} startedAt={Date.parse(active.started_at)} /> : null}
+      {active ? <Bar id={active.id} title={active.title} startedAt={Date.parse(active.started_at)} target={target} /> : null}
     </View>
   );
 }
 
-function Bar({ id, title, startedAt }: { id: string; title: string; startedAt: number }) {
+function Bar({ id, title, startedAt, target }: { id: string; title: string; startedAt: number; target?: RefObject<GlassTarget | null> }) {
   const c = useColors();
   const now = useNow(1000);
   const rest = useRest();
@@ -56,8 +58,8 @@ function Bar({ id, title, startedAt }: { id: string; title: string; startedAt: n
   const detail = restLeft > 0 ? `Rest ${formatClock(restLeft)}` : (current ?? 'No exercises yet');
 
   return (
-    <View style={[styles.wrap, { backgroundColor: c.bg }]}>
-      <View style={[styles.pill, { backgroundColor: c.surfaceRaised, borderColor: c.border }]}>
+    <View>
+      <Glass target={target} radius={radius.pill} style={styles.pill}>
         <Pressable
           onPress={open}
           accessibilityRole="button"
@@ -89,7 +91,7 @@ function Bar({ id, title, startedAt }: { id: string; title: string; startedAt: n
           style={({ pressed }) => [styles.round, { backgroundColor: c.field, opacity: pressed ? 0.7 : 1 }]}>
           <Icon name="trash-can-outline" size={24} color={c.danger} />
         </Pressable>
-      </View>
+      </Glass>
 
       <ActionSheet
         visible={confirm}
@@ -105,15 +107,7 @@ function Bar({ id, title, startedAt }: { id: string; title: string; startedAt: n
 const ROUND = size.touch;
 
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: space.sm, paddingVertical: space.sm },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    padding: 6,
-    borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: 6, height: WORKOUT_PILL },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   round: { width: ROUND, height: ROUND, borderRadius: ROUND / 2, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1, minWidth: 0 },
