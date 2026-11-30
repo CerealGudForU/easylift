@@ -10,7 +10,7 @@ import { ActionSheet } from '@/components/ui/action-sheet';
 import { Icon } from '@/components/ui/icon';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Text } from '@/components/ui/text';
-import { dependsOn, exercisesOf, setsOf, useHistory, useWorkoutData, workoutStats } from '@/lib/data/queries';
+import { useWorkoutMuscles } from '@/lib/data/muscle-workouts';
 import { formatDuration, formatNumber } from '@/lib/format';
 import { distribution, radarScale, RANGES, type DistWorkout, type RangeKey } from '@/lib/muscle-distribution';
 import { GROUP_LABEL, GROUPS, groupOf } from '@/lib/muscle-groups';
@@ -20,26 +20,23 @@ import { fonts, radius, size, space, useColors } from '@/theme';
 export default function MusclesScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const history = useHistory();
-  const data = useWorkoutData();
   const [rangeKey, setRange] = useState<RangeKey>('30d');
   const [picker, setPicker] = useState(false);
   const range = RANGES.find((r) => r.key === rangeKey)!;
 
-  const workouts = useMemo<DistWorkout[]>(() => {
-    dependsOn(data); // recompute when workout data changes
-    return history.map((w) => {
-      const groups: DistWorkout['groups'] = {};
-      for (const we of exercisesOf(w.id)) {
-        const g = groupOf(data.e.get(we.exercise_id)?.primary_muscle);
-        if (!g) continue;
-        const n = setsOf(we.id).filter((s) => s.completed_at && s.set_type !== 'warmup').length;
-        groups[g] = (groups[g] ?? 0) + n;
-      }
-      const st = workoutStats(w.id);
-      return { startedAt: w.started_at, durationS: st.durationS, volumeKg: st.volumeKg, sets: st.sets, groups };
-    });
-  }, [history, data]);
+  const perWorkout = useWorkoutMuscles();
+  const workouts = useMemo<DistWorkout[]>(
+    () =>
+      perWorkout.map((w) => {
+        const groups: DistWorkout['groups'] = {};
+        for (const [m, n] of Object.entries(w.muscles)) {
+          const g = groupOf(m);
+          if (g) groups[g] = (groups[g] ?? 0) + n;
+        }
+        return { startedAt: w.startedAt, durationS: w.durationS, volumeKg: w.volumeKg, sets: w.sets, groups };
+      }),
+    [perWorkout],
+  );
 
   const now = useNow(60 * 60 * 1000);
   const { current, previous } = useMemo(() => distribution(workouts, range.days, now), [workouts, range.days, now]);
@@ -98,6 +95,7 @@ export default function MusclesScreen() {
 }
 
 const LABEL_GAP = 22;
+const SIDE_LABEL = 64; // width kept free for "Legs" / "Core"
 
 /** Six axes (Back at top left, clockwise), three rings, previous behind current. */
 function Radar({ current, previous, label }: { current: number[]; previous: number[]; label: string }) {
@@ -106,7 +104,9 @@ function Radar({ current, previous, label }: { current: number[]; previous: numb
   const h = Math.min(width, 320);
   const cx = width / 2;
   const cy = h / 2;
-  const r = Math.max(0, h / 2 - LABEL_GAP - 10);
+  // Room for the labels: above and below for Back/Chest/Arms/Shoulders, and beside the
+  // hexagon for Legs and Core (wide enough for larger Android text sizes).
+  const r = Math.max(0, Math.min(h / 2 - LABEL_GAP - 10, width / 2 - LABEL_GAP - SIDE_LABEL));
   // Back at −120°, then Chest, Core, Shoulders, Arms, Legs every 60° clockwise.
   const angle = (i: number) => ((-120 + i * 60) * Math.PI) / 180;
   const at = (i: number, f: number) => [cx + Math.cos(angle(i)) * r * f, cy + Math.sin(angle(i)) * r * f] as const;

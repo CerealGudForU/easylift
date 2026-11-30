@@ -67,6 +67,22 @@ export default function StatisticsScreen() {
                 <Icon name="chevron-right" size={22} color={c.textMuted} />
               </Pressable>
             ) : null}
+            {!query ? (
+              <Pressable
+                onPress={() => router.push('/muscle-sets')}
+                accessibilityRole="button"
+                accessibilityLabel="Sets per muscle"
+                style={({ pressed }) => [styles.row, { backgroundColor: c.surface, opacity: pressed ? 0.85 : 1 }]}>
+                <Icon name="chart-multiline" size={24} color={c.accent} />
+                <View style={styles.flex}>
+                  <Text variant="headline">Sets per muscle</Text>
+                  <Text variant="caption" tone="textMuted">
+                    Working sets for each muscle, week by week
+                  </Text>
+                </View>
+                <Icon name="chevron-right" size={22} color={c.textMuted} />
+              </Pressable>
+            ) : null}
             {top && !query ? <MostImproved item={top} /> : null}
             {all.length > 0 ? (
               <View style={[styles.search, { backgroundColor: c.field }]}>
