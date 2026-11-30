@@ -11,7 +11,7 @@ import { byPosition } from '@/lib/data/order';
 import { useActiveWorkout } from '@/lib/data/queries';
 import { liveRows, useTable } from '@/lib/data/store';
 import { radius, size, space, useColors } from '@/theme';
-import { useTabBarSpace } from '@/components/ui/tab-glass';
+import { useTabBarSpace } from '@/components/ui/tab-space';
 
 export default function WorkoutTab() {
   const c = useColors();

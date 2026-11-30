@@ -12,7 +12,7 @@ import { Text } from '@/components/ui/text';
 import { useSession } from '@/lib/session';
 import { useFeed, useFriends, useFriendsNow, useToggleLike, useUnreadCount } from '@/lib/social';
 import { size, space, useColors } from '@/theme';
-import { useTabBarSpace } from '@/components/ui/tab-glass';
+import { useTabBarSpace } from '@/components/ui/tab-space';
 
 export default function FeedScreen() {
   const c = useColors();

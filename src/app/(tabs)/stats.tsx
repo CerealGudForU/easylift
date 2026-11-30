@@ -17,7 +17,7 @@ import { formatWorkoutDate } from '@/lib/format';
 import { series } from '@/lib/progress';
 import { formatMetric, formatShortDate } from '@/lib/progress-labels';
 import { fonts, radius, size, space, useColors } from '@/theme';
-import { useTabBarSpace } from '@/components/ui/tab-glass';
+import { useTabBarSpace } from '@/components/ui/tab-space';
 
 export default function StatisticsScreen() {
   const c = useColors();

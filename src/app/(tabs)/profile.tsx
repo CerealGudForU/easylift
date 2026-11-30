@@ -17,7 +17,7 @@ import { weekStreak } from '@/lib/progress';
 import { useSession, useUsername } from '@/lib/session';
 import { useFeed, useFriends, useToggleLike } from '@/lib/social';
 import { radius, size, space, useColors } from '@/theme';
-import { useTabBarSpace } from '@/components/ui/tab-glass';
+import { useTabBarSpace } from '@/components/ui/tab-space';
 
 export default function ProfileScreen() {
   const c = useColors();

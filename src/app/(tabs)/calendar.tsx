@@ -16,7 +16,7 @@ import { dayKey, monthGrid, weekStart, weekStreak } from '@/lib/progress';
 import { useSession } from '@/lib/session';
 import { useCalendar, type CalendarEntry } from '@/lib/social';
 import { radius, space, useColors } from '@/theme';
-import { useTabBarSpace } from '@/components/ui/tab-glass';
+import { useTabBarSpace } from '@/components/ui/tab-space';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];

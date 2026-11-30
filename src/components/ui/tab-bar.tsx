@@ -10,13 +10,11 @@ import type { BottomTabBarProps } from 'expo-router/tabs';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ActiveWorkoutBar } from '@/components/workout/active-workout-bar';
-import { fonts, radius, space, useColors } from '@/theme';
-
-import { Glass } from './glass';
-import { BAR_GAP, TAB_PILL, useTabTarget } from './tab-glass';
+import { fonts, space, useColors } from '@/theme';
 
 import { Icon, type IconName } from './icon';
 import { Text } from './text';
+import { TAB_ROW } from './tab-space';
 
 const TABS: Record<string, { label: string; icon: IconName }> = {
   index: { label: 'Feed', icon: 'account-group-outline' },
@@ -26,16 +24,19 @@ const TABS: Record<string, { label: string; icon: IconName }> = {
   profile: { label: 'Profile', icon: 'account-outline' },
 };
 
-// Liquid glass: the bar floats over the screens as a glass pill (with the workout
-// pill above it), blurring the open tab (see tab-glass.tsx).
 export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const c = useColors();
-  const target = useTabTarget(state.routes[state.index]?.key ?? '');
   return (
-    <View collapsable={false} pointerEvents="box-none" style={[styles.float, { paddingBottom: insets.bottom + BAR_GAP }]}>
-      <ActiveWorkoutBar target={target} />
-      <Glass target={target} radius={radius.pill} style={styles.pill}>
-      <View accessibilityRole="tablist" style={styles.bar}>
+    // Floats over the screens (see tab-space.ts): around the rounded workout bar the
+    // screen shows through instead of a solid strip.
+    <View collapsable={false} pointerEvents="box-none" style={styles.float}>
+      <ActiveWorkoutBar />
+      <View
+        accessibilityRole="tablist"
+        style={[
+          styles.bar,
+          { backgroundColor: c.surfaceRaised, borderTopColor: c.border, paddingBottom: insets.bottom },
+        ]}>
         {state.routes.map((route, i) => {
           const tab = TABS[route.name];
           if (!tab) return null;
@@ -62,15 +63,13 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
           );
         })}
       </View>
-      </Glass>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  float: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.md, gap: BAR_GAP },
-  pill: { height: TAB_PILL },
-  bar: { flex: 1, flexDirection: 'row', paddingHorizontal: space.xs },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  float: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: TAB_ROW, paddingTop: space.xs },
   label: { fontFamily: fonts.medium, fontSize: 12, letterSpacing: 0 },
 });
