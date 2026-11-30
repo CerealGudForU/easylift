@@ -13,6 +13,8 @@ import type { FeedItem } from '@/lib/social';
 import { size, space, useColors } from '@/theme';
 
 import { Avatar } from './avatar';
+import { OwnWorkoutMenu } from '@/components/workout/own-workout-menu';
+
 import { CommentPreview, CommentsSheet } from './comments';
 import { ExerciseTable } from './exercise-table';
 import { PhotoCarousel } from './workout-photo';
@@ -22,6 +24,7 @@ type Props = { item: FeedItem; mine: boolean; onLike: (like: boolean) => void };
 export function FeedCard({ item, mine, onLike }: Props) {
   const c = useColors();
   const [sheet, setSheet] = useState(false);
+  const [menu, setMenu] = useState(false);
   const durationS = (new Date(item.ended_at).getTime() - new Date(item.started_at).getTime()) / 1000;
   const more = item.exercise_count - item.top_exercises.length;
   const open = () => router.push({ pathname: '/post/[id]', params: { id: item.id } });
@@ -32,6 +35,7 @@ export function FeedCard({ item, mine, onLike }: Props) {
     <View style={styles.card}>
       {/* Who and when: opens their profile. Kept outside the post's own press areas
           (a button inside a button is invalid on web). */}
+      <View style={styles.whoRow}>
       <Pressable
         onPress={() => router.push({ pathname: '/user/[id]', params: { id: item.owner_id } })}
         accessibilityRole="button"
@@ -47,6 +51,17 @@ export function FeedCard({ item, mine, onLike }: Props) {
           </Text>
         </View>
       </Pressable>
+        {mine ? (
+          <Pressable
+            onPress={() => setMenu(true)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Workout options"
+            style={({ pressed }) => [styles.more, { opacity: pressed ? 0.6 : 1 }]}>
+            <Icon name="dots-horizontal" size={24} color={c.textSecondary} />
+          </Pressable>
+        ) : null}
+      </View>
 
       {/* Title and stats. The photos sit outside the tap-to-open areas so a sideways
           swipe is never mistaken for a tap on the post. */}
@@ -135,6 +150,7 @@ export function FeedCard({ item, mine, onLike }: Props) {
         </View>
       ) : null}
 
+      {mine ? <OwnWorkoutMenu workoutId={item.id} title={item.title} visible={menu} onClose={() => setMenu(false)} /> : null}
       <CommentsSheet workoutId={item.id} ownerId={item.owner_id} visible={sheet} onClose={() => setSheet(false)} />
     </View>
   );
@@ -180,7 +196,9 @@ function countLabel(n: number): string {
 
 const styles = StyleSheet.create({
   card: { width: '100%', maxWidth: 600, alignSelf: 'center' },
-  who: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.lg },
+  whoRow: { flexDirection: 'row', alignItems: 'center', paddingRight: space.sm },
+  who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg, paddingTop: space.lg },
+  more: { width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center', marginTop: space.lg },
   flex: { flex: 1 },
   head: { gap: space.md, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.lg },
   title: { fontSize: 19, lineHeight: 24 },

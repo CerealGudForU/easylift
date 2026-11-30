@@ -28,3 +28,21 @@ export function setLabels(sets: WorkoutSet[]): string[] {
     s.type === 'warmup' ? 'W' : s.type === 'failure' ? 'F' : s.type === 'drop' ? 'D' : String(++n),
   );
 }
+
+type Values = { weightKg: number; reps: number };
+
+/**
+ * For each set, what a blank set inherits: the values of the set above it (its own, or
+ * what it inherited). Warm-ups only pass values to other warm-ups. Same rule as the
+ * workout screen, so "60 x 10" then two blank sets means 3 x 60 x 10. Used by the
+ * routine editor and the editor for finished workouts.
+ */
+export function carried(sets: { type: SetType; weightKg: number | null; reps: number | null }[]): (Values | undefined)[] {
+  const carry: Partial<Record<'warmup' | 'work', Values>> = {};
+  return sets.map((s) => {
+    const kind = s.type === 'warmup' ? 'warmup' : 'work';
+    const hint = carry[kind];
+    if (s.reps != null) carry[kind] = { weightKg: s.weightKg ?? 0, reps: s.reps };
+    return hint;
+  });
+}

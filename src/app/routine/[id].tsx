@@ -13,7 +13,7 @@ import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { EnsureVisibleContext, type ViewRef } from '@/components/workout/ensure-visible';
 import { ExerciseCard } from '@/components/workout/exercise-card';
-import type { WorkoutExercise } from '@/components/workout/types';
+import { carried, type WorkoutExercise } from '@/components/workout/types';
 import { deleteRoutine, draftExercise, saveRoutine, type RoutineDraft } from '@/lib/data/actions';
 import { byPosition } from '@/lib/data/order';
 import { dependsOn, lastPerformance, useWorkoutData } from '@/lib/data/queries';
@@ -60,23 +60,6 @@ function autoRoutineName(draft: RoutineDraft, exercises: ReadonlyMap<string, { p
   }
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([m]) => muscleLabel(m));
   return top.length ? top.join(' & ') : 'Routine';
-}
-
-type Values = { weightKg: number; reps: number };
-
-/**
- * For each set, what a blank set inherits: the values of the set above it (its own, or
- * what it inherited). Warm-ups only pass values to other warm-ups. Same rule as the
- * workout screen, so a routine of "60 x 10" then two blank sets means 3 x 60 x 10.
- */
-function carried(sets: DraftExercise['sets']): (Values | undefined)[] {
-  const carry: Partial<Record<'warmup' | 'work', Values>> = {};
-  return sets.map((s) => {
-    const kind = s.type === 'warmup' ? 'warmup' : 'work';
-    const hint = carry[kind];
-    if (s.reps != null) carry[kind] = { weightKg: s.weightKg ?? 0, reps: s.reps };
-    return hint;
-  });
 }
 
 type Sheet = { title?: string; message?: string; actions: SheetAction[] } | null;

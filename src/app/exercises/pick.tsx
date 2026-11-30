@@ -1,4 +1,5 @@
-// Pick one or more exercises from the library, for a workout or the routine editor.
+// Pick one or more exercises from the library, for a workout, the routine editor, or the
+// editor for a finished workout (for=edit, which like the routine editor keeps a draft).
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -21,7 +22,7 @@ export default function PickExercisesScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   // `current`: comma-separated exercise ids already in the routine being edited.
-  const params = useLocalSearchParams<{ for: 'workout' | 'routine'; id?: string; new?: string; current?: string }>();
+  const params = useLocalSearchParams<{ for: 'workout' | 'routine' | 'edit'; id?: string; new?: string; current?: string }>();
   const all = useExercises();
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<string | null>(null);
@@ -87,7 +88,7 @@ export default function PickExercisesScreen() {
     return [...inWorkout, ...matches.filter((x) => !already.has(x.id))];
   }, [all, query, muscle, equipment, already]);
   const inWorkoutCount = list.filter((x) => already.has(x.id)).length;
-  const topHeading = newRoutine ? 'In your routines' : pickFor === 'workout' ? 'In this workout' : 'In this routine';
+  const topHeading = newRoutine ? 'In your routines' : pickFor === 'routine' ? 'In this routine' : 'In this workout';
 
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 

@@ -5,6 +5,7 @@ import { useInfiniteQuery, useMutation, useQuery, type InfiniteData } from '@tan
 import { useEffect } from 'react';
 
 import type { Photo } from './photos';
+import { syncNow } from './data/sync';
 import { queryClient } from './query';
 import { useSession } from './session';
 import { supabase } from './supabase';
@@ -131,6 +132,24 @@ function patchFeedItem(id: string, patch: (x: FeedItem) => FeedItem) {
   queryClient.setQueriesData<InfiniteData<FeedItem[], Cursor>>({ queryKey: keys.feed }, (d) =>
     d ? { ...d, pages: d.pages.map((p) => p.map((x) => (x.id === id ? patch(x) : x))) } : d,
   );
+}
+
+/**
+ * After you edit or delete one of your workouts: a deleted one leaves the cached feeds
+ * straight away; once the change has synced, feeds and that post load fresh.
+ */
+export function afterOwnWorkoutChange(workoutId: string, deleted: boolean) {
+  if (deleted) {
+    queryClient.setQueriesData<InfiniteData<FeedItem[], Cursor>>({ queryKey: keys.feed }, (d) =>
+      d ? { ...d, pages: d.pages.map((p) => p.filter((x) => x.id !== workoutId)) } : d,
+    );
+  }
+  void syncNow()
+    .catch(() => {})
+    .finally(() => {
+      void queryClient.invalidateQueries({ queryKey: keys.feed });
+      void queryClient.invalidateQueries({ queryKey: keys.post(workoutId) });
+    });
 }
 
 // --- Likes ------------------------------------------------------------------------

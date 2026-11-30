@@ -12,10 +12,9 @@ import { Chip } from '@/components/ui/chip';
 import { Icon } from '@/components/ui/icon';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Text } from '@/components/ui/text';
-import { setLabels } from '@/components/workout/types';
 import { dependsOn, exerciseSessions, useWorkoutData } from '@/lib/data/queries';
 import { equipmentLabel, muscleLabel } from '@/lib/exercise-labels';
-import { formatNumber, formatWorkoutDate } from '@/lib/format';
+import { formatWorkoutDate } from '@/lib/format';
 import { personalRecords, recentChange, RECORD_KINDS, series, type RecordKind } from '@/lib/progress';
 import {
   formatMetric,
@@ -26,6 +25,7 @@ import {
   RECORD_LABEL,
 } from '@/lib/progress-labels';
 import { radius, space, useColors } from '@/theme';
+import { SetTable } from '@/components/workout/set-table';
 
 const RANGES = [
   { key: '1m', label: '1M', months: 1 },
@@ -206,7 +206,6 @@ export default function ExerciseProgressScreen() {
             </Text>
             {history.map((s) => {
               const w = data.w.get(s.workoutId);
-              const labels = setLabels(s.sets.map((x, i) => ({ id: String(i), type: x.type as never, weightKg: null, reps: null, done: true })));
               return (
                 <Pressable
                   key={s.workoutId}
@@ -222,21 +221,7 @@ export default function ExerciseProgressScreen() {
                       {formatWorkoutDate(s.date)}
                     </Text>
                   </View>
-                  {s.sets.map((x, i) => (
-                    <View key={i} style={styles.setRow}>
-                      <Text
-                        variant="label"
-                        style={[
-                          styles.setLabel,
-                          { color: x.type === 'warmup' ? c.setWarmup : x.type === 'drop' ? c.setDrop : x.type === 'failure' ? c.danger : c.textMuted },
-                        ]}>
-                        {labels[i]}
-                      </Text>
-                      <Text variant="body" style={styles.flex}>
-                        {x.weightKg ? `${formatNumber(x.weightKg)} kg × ${x.reps ?? 0}` : `${x.reps ?? 0} reps`}
-                      </Text>
-                    </View>
-                  ))}
+                  <SetTable compact sets={s.sets.map((x, i) => ({ id: String(i), type: x.type, weightKg: x.weightKg, reps: x.reps }))} />
                 </Pressable>
               );
             })}
@@ -264,6 +249,4 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   section: { marginTop: space.sm },
   sessionHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  setRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  setLabel: { width: 24, textAlign: 'center', fontVariant: ['tabular-nums'] },
 });

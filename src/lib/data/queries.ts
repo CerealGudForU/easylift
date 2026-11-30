@@ -74,8 +74,11 @@ export type LastPerformance = {
   sets: Local<WorkoutSetRow>[];
 };
 
-/** The most recent finished workout that included this exercise, and its sets. */
-export function lastPerformance(exerciseId: string, excludeWorkoutId?: string): LastPerformance | null {
+/**
+ * The most recent finished workout that included this exercise, and its sets. With
+ * `before` (an ISO time), only workouts that started before it count (editing a past one).
+ */
+export function lastPerformance(exerciseId: string, excludeWorkoutId?: string, before?: string): LastPerformance | null {
   const workouts = getTable('workouts');
   const uses = indexed(byExerciseCache, getTable('workout_exercises'), (x) => x.exercise_id).get(exerciseId) ?? [];
   let best: LastPerformance | null = null;
@@ -83,6 +86,7 @@ export function lastPerformance(exerciseId: string, excludeWorkoutId?: string): 
     if (we.workout_id === excludeWorkoutId) continue;
     const w = workouts.get(we.workout_id);
     if (!w || w.deleted_at || !w.ended_at) continue;
+    if (before && w.started_at >= before) continue;
     if (best && w.ended_at <= best.endedAt) continue;
     const sets = setsOf(we.id).filter((s) => s.completed_at);
     if (sets.length) best = { workoutId: w.id, endedAt: w.ended_at, restSeconds: we.rest_seconds, sets };

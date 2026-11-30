@@ -20,7 +20,8 @@ type Props = {
   onExpandSet: (setId: string) => void;
   onCollapseSet: () => void;
   onAddSet: () => void;
-  onChangeRest: (seconds: number) => void;
+  /** Leave out to hide the rest chip (editing a finished workout). */
+  onChangeRest?: (seconds: number) => void;
   onPressMenu?: () => void;
   onDeleteSet?: (setId: string) => void;
 };
@@ -53,7 +54,7 @@ export function ExerciseCard({
       </View>
 
       <View style={styles.chips}>
-        <RestChip seconds={exercise.restSeconds} onChange={onChangeRest} />
+        {onChangeRest ? <RestChip seconds={exercise.restSeconds} onChange={onChangeRest} /> : null}
         {exercise.equipment ? <Chip label={exercise.equipment} muted /> : null}
       </View>
 

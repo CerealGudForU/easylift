@@ -86,6 +86,7 @@ function RootNavigator() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="workout/active" options={{ gestureEnabled: false }} />
           <Stack.Screen name="workout/[id]" />
+          <Stack.Screen name="workout/edit/[id]" />
           {/* Slides up when adding to a workout or routine; "New routine" opens it like any other screen. */}
           <Stack.Screen
             name="exercises/pick"

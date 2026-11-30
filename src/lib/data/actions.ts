@@ -236,6 +236,96 @@ export function deleteWorkout(workoutId: string) {
   });
 }
 
+// --- Editing a finished workout ----------------------------------------------------
+
+/** A finished workout being edited. Nothing is written until saveWorkoutEdit. */
+export type WorkoutDraft = {
+  id: string;
+  title: string;
+  startedAt: string;
+  durationS: number;
+  exercises: RoutineDraft['exercises'];
+};
+
+export function loadWorkoutDraft(workoutId: string): WorkoutDraft | null {
+  const w = getTable('workouts').get(workoutId);
+  if (!w || w.deleted_at || !w.ended_at) return null;
+  return {
+    id: w.id,
+    title: w.title,
+    startedAt: w.started_at,
+    durationS: Math.max(0, Math.round((Date.parse(w.ended_at) - Date.parse(w.started_at)) / 1000)),
+    exercises: exercisesOf(workoutId).map((we) => ({
+      id: we.id,
+      exerciseId: we.exercise_id,
+      restSeconds: we.rest_seconds ?? DEFAULT_REST,
+      sets: setsOf(we.id)
+        .filter((s) => s.completed_at)
+        .map((s) => ({ id: s.id, type: s.set_type, weightKg: s.weight_kg, reps: s.reps })),
+    })),
+  };
+}
+
+/**
+ * Saves an edited finished workout in one go. Sets without reps and exercises without
+ * sets are dropped; removed rows are deleted; new sets count as done.
+ */
+export function saveWorkoutEdit(draft: WorkoutDraft) {
+  const w = getTable('workouts').get(draft.id);
+  if (!w) return;
+  const owner_id = w.owner_id;
+  const endedAt = new Date(Date.parse(draft.startedAt) + Math.max(0, draft.durationS) * 1000).toISOString();
+  const exercises = draft.exercises
+    .map((x) => ({ ...x, sets: x.sets.filter((s) => s.reps != null) }))
+    .filter((x) => x.sets.length > 0);
+
+  const oldEx = exercisesOf(draft.id);
+  const oldSets = new Map(oldEx.flatMap((we) => setsOf(we.id)).map((s) => [s.id, s]));
+  const oldExById = new Map(oldEx.map((we) => [we.id, we]));
+  const keepEx = new Set(exercises.map((x) => x.id));
+  const keepSets = new Set(exercises.flatMap((x) => x.sets.map((s) => s.id)));
+
+  write((tx) => {
+    tx.patch('workouts', draft.id, {
+      title: draft.title.trim().slice(0, 80) || w.title,
+      started_at: draft.startedAt,
+      ended_at: endedAt,
+    });
+    for (const s of oldSets.values()) if (!keepSets.has(s.id)) tx.remove('workout_sets', s.id);
+    for (const we of oldEx) if (!keepEx.has(we.id)) tx.remove('workout_exercises', we.id);
+    exercises.forEach((x, i) => {
+      const old = oldExById.get(x.id);
+      tx.put('workout_exercises', {
+        id: x.id,
+        owner_id,
+        workout_id: draft.id,
+        exercise_id: x.exerciseId,
+        position: i,
+        superset_group: old?.superset_group ?? null,
+        rest_seconds: x.restSeconds,
+        notes: old?.notes ?? null,
+      });
+      x.sets.forEach((s, j) => {
+        const prev = oldSets.get(s.id);
+        tx.put('workout_sets', {
+          id: s.id,
+          owner_id,
+          workout_id: draft.id,
+          workout_exercise_id: x.id,
+          position: j,
+          set_type: s.type,
+          weight_kg: s.weightKg,
+          reps: s.reps,
+          rpe: prev?.rpe ?? null,
+          duration_s: prev?.duration_s ?? null,
+          distance_m: prev?.distance_m ?? null,
+          completed_at: prev?.completed_at ?? endedAt,
+        });
+      });
+    });
+  });
+}
+
 // --- Routines --------------------------------------------------------------------
 
 export type RoutineDraft = {

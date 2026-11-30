@@ -7,17 +7,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Divider, StatRow } from '@/components/social/feed-card';
 import { WorkoutPhotos } from '@/components/social/workout-photo';
-import { ActionSheet } from '@/components/ui/action-sheet';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { setLabels } from '@/components/workout/types';
-import { deleteWorkout, renameWorkout } from '@/lib/data/actions';
+import { renameWorkout } from '@/lib/data/actions';
 import { exercisesOf, newBests, setsOf, useWorkoutData, workoutStats } from '@/lib/data/queries';
 import { equipmentLabel } from '@/lib/exercise-labels';
 import { formatDuration, formatNumber, formatWorkoutDate } from '@/lib/format';
 import { formatMetric, formatRecordSet, RECORD_LABEL } from '@/lib/progress-labels';
 import { fonts, size, space, useColors } from '@/theme';
+import { SetTable } from '@/components/workout/set-table';
+import { OwnWorkoutMenu } from '@/components/workout/own-workout-menu';
 
 export default function WorkoutDetailScreen() {
   const c = useColors();
@@ -167,7 +167,6 @@ export default function WorkoutDetailScreen() {
         ) : null}
 
         {view.exercises.map((x) => {
-          const labels = setLabels(x.sets.map((s) => ({ id: s.id, type: s.set_type, weightKg: null, reps: null, done: true })));
           return (
             <View key={x.id} style={styles.section}>
               <Divider inset={0} />
@@ -188,51 +187,13 @@ export default function WorkoutDetailScreen() {
                 </View>
                 <Icon name="chart-line" size={20} color={c.textMuted} />
               </Pressable>
-              {x.sets.map((s, i) => (
-                <View key={s.id} style={styles.setRow}>
-                  <Text
-                    variant="numeric"
-                    style={[
-                      styles.setLabel,
-                      {
-                        color:
-                          s.set_type === 'warmup'
-                            ? c.setWarmup
-                            : s.set_type === 'failure'
-                              ? c.danger
-                              : s.set_type === 'drop'
-                                ? c.setDrop
-                                : c.textSecondary,
-                      },
-                    ]}>
-                    {labels[i]}
-                  </Text>
-                  <Text variant="numeric">
-                    {s.weight_kg ? `${formatNumber(s.weight_kg)} kg × ${s.reps ?? 0}` : `${s.reps ?? 0} reps`}
-                  </Text>
-                </View>
-              ))}
+              <SetTable sets={x.sets.map((s) => ({ id: s.id, type: s.set_type, weightKg: s.weight_kg, reps: s.reps }))} />
             </View>
           );
         })}
       </ScrollView>
 
-      <ActionSheet
-        visible={menu}
-        title={workout.title}
-        actions={[
-          {
-            label: 'Delete workout',
-            icon: 'trash-can-outline',
-            destructive: true,
-            onPress: () => {
-              deleteWorkout(workout.id);
-              close();
-            },
-          },
-        ]}
-        onClose={() => setMenu(false)}
-      />
+      <OwnWorkoutMenu workoutId={workout.id} title={workout.title} visible={menu} onClose={() => setMenu(false)} onDeleted={close} />
     </View>
   );
 }
@@ -252,6 +213,4 @@ const styles = StyleSheet.create({
   bestHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   bestRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
   exHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  setRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 32 },
-  setLabel: { width: 28, fontSize: 18, textAlign: 'center' },
 });

@@ -7,13 +7,13 @@ import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PhotoCarousel } from '@/components/social/workout-photo';
-import { setLabels } from '@/components/workout/types';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { dependsOn, exercisesOf, setsOf, useWorkoutData, workoutStats } from '@/lib/data/queries';
 import { formatDuration, formatNumber } from '@/lib/format';
 import { useWorkoutPhotos } from '@/lib/photos';
 import { radius, space, useColors } from '@/theme';
+import { SetTable } from '@/components/workout/set-table';
 
 export function DayPost({ workoutId }: { workoutId: string }) {
   const c = useColors();
@@ -65,7 +65,6 @@ export function DayPost({ workoutId }: { workoutId: string }) {
       {photos.data?.length ? <PhotoCarousel photos={photos.data} label={view.title} /> : null}
 
       {view.exercises.map((x) => {
-        const labels = setLabels(x.sets.map((s) => ({ id: s.id, type: s.set_type, weightKg: null, reps: null, done: true })));
         return (
           <View key={x.id} style={styles.exercise}>
             <Pressable
@@ -73,20 +72,11 @@ export function DayPost({ workoutId }: { workoutId: string }) {
               accessibilityRole="button"
               accessibilityLabel={`${x.name}, see progress`}
               hitSlop={6}>
-              <Text variant="headline" tone="accent" numberOfLines={1}>
+              <Text variant="exercise" tone="accent" numberOfLines={1} style={styles.exName}>
                 {x.name}
               </Text>
             </Pressable>
-            {x.sets.map((s, i) => (
-              <View key={s.id} style={styles.setRow}>
-                <Text variant="label" tone={s.set_type === 'warmup' ? 'textMuted' : 'textSecondary'} style={styles.setLabel}>
-                  {labels[i]}
-                </Text>
-                <Text variant="body">
-                  {s.weight_kg ? `${formatNumber(s.weight_kg)} kg × ${s.reps ?? 0}` : `${s.reps ?? 0} reps`}
-                </Text>
-              </View>
-            ))}
+            <SetTable compact sets={x.sets.map((s) => ({ id: s.id, type: s.set_type, weightKg: s.weight_kg, reps: s.reps }))} />
           </View>
         );
       })}
@@ -99,6 +89,5 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
   flex: { flex: 1, gap: 2 },
   exercise: { gap: 2 },
-  setRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 26 },
-  setLabel: { width: 24, textAlign: 'center' },
+  exName: { fontSize: 17, lineHeight: 22 },
 });

@@ -272,6 +272,11 @@ Mockups approved by the user after studying Hevy on their phone. Five tabs kept 
 - **Workout summary**: stats between inset lines above the photos, square icon-only camera/gallery buttons at the end of the photo row (no "Add photos" text), records and exercises separated by lines instead of boxes.
 - **Profile**: name with a settings gear (`/settings`: account, sync status, updates, sign out), avatar with Workouts / Friends / Streak, the weekly chart (Duration first), a dashboard (Statistics, Muscles, Calendar, Friends), then your workouts as feed posts.
 
+### 7.8 Editing past workouts, set tables (2026-11-30)
+- **Edit workout** (`/workout/edit/[id]`): built from Edit routine's parts (✕ / title / Save header, fields, `ExerciseCard`, open-a-set steppers, set types, exercise menu, Add exercise, Delete), plus Started and Duration (stepper sheets in `when-sheet.tsx`, no native date picker so no new APK) and photos. No rest chip or checkboxes. A draft until Save (`loadWorkoutDraft` / `saveWorkoutEdit` in `actions.ts`): sets without reps and exercises without sets are dropped, new sets count as done, PREVIOUS shows the session before this workout (`lastPerformance(…, before)`). Photos still add/remove straight away.
+- **⋯ on your own workouts** (`own-workout-menu.tsx`): feed and profile posts, the full post and the workout screen offer Edit workout and Delete workout (asks first; one sheet swaps to the confirmation). `afterOwnWorkoutChange` drops a deleted workout from cached feeds and reloads feeds and the post once the change has synced.
+- **Set tables** (`set-table.tsx`): whole set lists (calendar day posts, posts, workout summary, exercise history) use the editor's SET / KG / REPS columns instead of "40 kg × 4"; bodyweight exercises drop KG. Single-line spots keep "×": record captions, the PREVIOUS column, share text.
+
 **Per-screen definition of done** (Appllama + UI UX Pro Max combined): light/dark, safe areas, empty/loading/error/long-content states, 44px targets, large text, reduced motion respected, motion checked in an emulator screen recording, works offline.
 
 **Testing:** Vitest for pure logic (1RM, PRs, unit conversion, sync merge), Maestro flows on the Android emulator for the workout loop, Playwright (WebKit) for the PWA, and SQL tests for RLS.

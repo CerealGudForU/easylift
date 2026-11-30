@@ -12,13 +12,15 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Text } from '@/components/ui/text';
-import { setLabels } from '@/components/workout/types';
 import { equipmentLabel } from '@/lib/exercise-labels';
 import { formatDuration, formatNumber, formatWorkoutDate } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/session';
 import { useAddComment, useComments, useDeleteComment, usePost, useToggleLike, type FeedComment } from '@/lib/social';
 import { fonts, radius, size, space, useColors } from '@/theme';
+import { SetTable } from '@/components/workout/set-table';
+import { OwnWorkoutMenu } from '@/components/workout/own-workout-menu';
+import { goBack } from '@/lib/nav';
 
 export default function PostScreen() {
   const c = useColors();
@@ -32,6 +34,7 @@ export default function PostScreen() {
   const remove = useDeleteComment(id);
   const [draft, setDraft] = useState('');
   const [menu, setMenu] = useState<FeedComment | null>(null);
+  const [workoutMenu, setWorkoutMenu] = useState(false);
   // Comments with their likes (the post query's own list has no likes).
   const comments = useComments(id).data ?? [];
 
@@ -81,7 +84,17 @@ export default function PostScreen() {
             </Text>
           </View>
           {mine ? (
-            <Button label="Share" icon="share-variant" compact onPress={() => router.push({ pathname: '/share/[id]', params: { id } })} />
+            <>
+              <Button label="Share" icon="share-variant" compact onPress={() => router.push({ pathname: '/share/[id]', params: { id } })} />
+              <Pressable
+                onPress={() => setWorkoutMenu(true)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Workout options"
+                style={({ pressed }) => [styles.more, { opacity: pressed ? 0.6 : 1 }]}>
+                <Icon name="dots-horizontal" size={24} color={c.textSecondary} />
+              </Pressable>
+            </>
           ) : null}
         </View>
         <Text variant="title">{p.title}</Text>
@@ -94,9 +107,6 @@ export default function PostScreen() {
         </View>
 
         {p.exercises.map((x) => {
-          const labels = setLabels(
-            x.sets.map((s) => ({ id: s.id, type: s.set_type as never, weightKg: null, reps: null, done: true })),
-          );
           return (
             <View key={x.id} style={[styles.card, { backgroundColor: c.surface }]}>
               <Text variant="exercise" tone="accent" numberOfLines={2}>
@@ -107,16 +117,7 @@ export default function PostScreen() {
                   {equipmentLabel(x.equipment)}
                 </Text>
               ) : null}
-              {x.sets.map((s, i) => (
-                <View key={s.id} style={styles.setRow}>
-                  <Text variant="numeric" tone="textSecondary" style={styles.setLabel}>
-                    {labels[i]}
-                  </Text>
-                  <Text variant="numeric">
-                    {s.weight_kg ? `${formatNumber(s.weight_kg)} kg × ${s.reps ?? 0}` : `${s.reps ?? 0} reps`}
-                  </Text>
-                </View>
-              ))}
+              <SetTable sets={x.sets.map((s) => ({ id: s.id, type: s.set_type, weightKg: s.weight_kg, reps: s.reps }))} />
             </View>
           );
         })}
@@ -197,6 +198,15 @@ export default function PostScreen() {
         ]}
         onClose={() => setMenu(null)}
       />
+      {mine ? (
+        <OwnWorkoutMenu
+          workoutId={id}
+          title={p.title}
+          visible={workoutMenu}
+          onClose={() => setWorkoutMenu(false)}
+          onDeleted={goBack}
+        />
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
@@ -219,11 +229,10 @@ const styles = StyleSheet.create({
   centerText: { textAlign: 'center' },
   content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxxl },
   who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  more: { width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center' },
   stats: { flexDirection: 'row', justifyContent: 'space-around', borderRadius: radius.card, paddingVertical: space.lg },
   stat: { alignItems: 'center', gap: 2 },
   card: { borderRadius: radius.card, borderCurve: 'continuous', padding: space.md, gap: space.xs },
-  setRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 32 },
-  setLabel: { width: 28, fontSize: 18, textAlign: 'center' },
   likeRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   likeButton: { width: size.touch, height: size.touch, borderRadius: size.touch / 2, alignItems: 'center', justifyContent: 'center' },
   comment: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
